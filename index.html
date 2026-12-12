@@ -290,10 +290,18 @@
     .scene {
       display: block;
       width: 100%;
-      height: 190px;
+      height: 270px;
       border: 1.5px solid var(--line);
       border-radius: 12px;
       background: var(--blue-soft);
+    }
+    .scene.hit { animation: thump 0.35s ease-out; }
+    @keyframes thump {
+      0% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 3px); }
+      40% { transform: translate(4px, -3px); }
+      60% { transform: translate(-2px, 2px); }
+      100% { transform: translate(0, 0); }
     }
     .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .chip {
@@ -311,7 +319,7 @@
     .chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
 
     @media (prefers-reduced-motion: reduce) {
-      .shake-btn.is-shaking, .result, .bonus { animation: none; }
+      .shake-btn.is-shaking, .result, .bonus, .scene.hit { animation: none; }
     }
   </style>
 </head>
@@ -612,14 +620,15 @@
 
     /* ---------- 날아가는 장면 ---------- */
     const THEMES = {
-      baseball: { launcher: "🏏", ball: "⚾", sky: ["#7dd3fc", "#e0f2fe"], ground: "#4ade80", land: "💥", arc: 0.9,
+      baseball: { launcher: "🏏", ball: null, sky: ["#7dd3fc", "#e0f2fe"], ground: "#4ade80", land: "💥", arc: 0.9,
                   labels: ["땅볼", "안타", "큰 타구", "홈런!"] },
-      golf: { launcher: "🏌️", ball: null, sky: ["#bae6fd", "#f0f9ff"], ground: "#22c55e", land: "⛳", arc: 0.6,
+      golf: { launcher: "🏌️", ball: null, sky: ["#bae6fd", "#f0f9ff"], ground: "#22c55e", land: "⛳\uFE0F", arc: 0.6,
               labels: ["퍼팅", "굿샷", "나이스샷", "장타!"] },
       fishing: { launcher: "🎣", ball: "🐟", sky: ["#fde68a", "#e0f2fe"], ground: "#38bdf8", land: "💦", arc: 0.45,
                  labels: ["찰랑", "캐스팅", "멋진 캐스팅", "대어 포착!"], line: true },
     };
-    const LAUNCH_X = 48;
+    const LAUNCH_X = 52;
+    let lastLaunchAt = -9999;
     const EMOJI_FONT = "'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
     const scene = $("scene");
     const sceneCtx = scene.getContext ? scene.getContext("2d") : null;
@@ -637,7 +646,14 @@
 
     function launch(meters, isBonus) {
       if (!sceneCtx) return;
-      flights.push({ d: meters, born: performance.now(), dur: reduceMotion ? 10 : 450 + meters * 8, bonus: isBonus });
+      lastLaunchAt = performance.now();
+      flights.push({ d: meters, born: lastLaunchAt, dur: reduceMotion ? 10 : 900 + meters * 14, bonus: isBonus });
+      if (meters >= 60 && !reduceMotion) {
+        scene.classList.remove("hit");
+        void scene.offsetWidth;
+        scene.classList.add("hit");
+        setTimeout(() => scene.classList.remove("hit"), 380);
+      }
       if (!sceneRaf) sceneRaf = requestAnimationFrame(sceneTick);
     }
 
@@ -657,7 +673,7 @@
       const w = scene.clientWidth;
       const h = scene.clientHeight;
       const t = THEMES[theme];
-      const ground = h - 36;
+      const ground = h - 42;
       const c = sceneCtx;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, w, h);
@@ -667,91 +683,167 @@
       sky.addColorStop(1, t.sky[1]);
       c.fillStyle = sky;
       c.fillRect(0, 0, w, ground);
+
+      // 천천히 흘러가는 구름
+      c.fillStyle = "rgba(255,255,255,0.75)";
+      for (let k = 0; k < 3; k += 1) {
+        const cx = ((k * 150 + now / 45) % (w + 120)) - 60;
+        const cy = 26 + k * 30;
+        c.beginPath();
+        c.ellipse(cx, cy, 30, 12, 0, 0, Math.PI * 2);
+        c.ellipse(cx + 18, cy - 7, 20, 11, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+
       c.fillStyle = t.ground;
       c.fillRect(0, ground, w, h - ground);
 
-      // 거리 눈금
-      c.fillStyle = "rgba(4, 40, 63, 0.7)";
-      c.font = "600 11px sans-serif";
+      // 거리 눈금과 세로 기준선
       c.textAlign = "center";
       c.textBaseline = "top";
+      c.font = "700 12px sans-serif";
       for (let m = 25; m <= 100; m += 25) {
         const x = xFor(m, w);
-        c.fillRect(x - 0.5, ground, 1, 6);
-        c.fillText(m + "m", x, ground + 9);
+        c.fillStyle = "rgba(255,255,255,0.35)";
+        c.fillRect(x - 0.5, 0, 1, ground);
+        c.fillStyle = "rgba(4, 40, 63, 0.75)";
+        c.fillText(m + "m", x, ground + 10);
       }
 
       c.textBaseline = "alphabetic";
-      c.font = "34px " + EMOJI_FONT;
-      c.fillText(t.launcher, LAUNCH_X - 14, ground - 4);
+      const idle = flights.length === 0 && marks.length === 0 && energy === 0 && !done;
+      if (idle) {
+        c.fillStyle = "rgba(4, 40, 63, 0.8)";
+        c.font = "800 16px sans-serif";
+        c.fillText("세게 흔들수록 멀리 날아가요!", w / 2, ground / 2);
+      }
+
+      // 치는 사람(도구): 휘두를 때 한 바퀴 돈다
+      const swing = Math.min(1, (now - lastLaunchAt) / 280);
+      const angle = swing < 1 ? -Math.sin(swing * Math.PI) * 1.1 : 0;
+      c.save();
+      c.translate(LAUNCH_X, ground - 4);
+      c.rotate(angle);
+      c.fillStyle = "#000";
+      c.font = "46px " + EMOJI_FONT;
+      c.fillText(t.launcher, 0, 0);
+      c.restore();
 
       // 낚싯줄: 낚싯대 끝에서 미끼까지
-      const tipX = LAUNCH_X + 6;
-      const tipY = ground - 34;
+      const tipX = LAUNCH_X + 12;
+      const tipY = ground - 44;
       function line(x, y, alpha) {
         if (!t.line) return;
         c.strokeStyle = "rgba(255,255,255," + alpha + ")";
-        c.lineWidth = 1.5;
+        c.lineWidth = 2;
         c.beginPath();
         c.moveTo(tipX, tipY);
-        c.quadraticCurveTo((tipX + x) / 2, Math.max(tipY, y) + 24, x, y);
+        c.quadraticCurveTo((tipX + x) / 2, Math.max(tipY, y) + 30, x, y);
         c.stroke();
       }
 
-      // 떨어진 자리 표시
+      // 떨어진 자리: 큰 이모지와 거리 이름표
       for (let i = marks.length - 1; i >= 0; i -= 1) {
         const age = now - marks[i].born;
-        if (age > 1900) { marks.splice(i, 1); continue; }
-        const alpha = Math.min(1, (1900 - age) / 500);
-        const x = marks[i].x;
+        if (age > 2400) { marks.splice(i, 1); continue; }
+        const alpha = Math.min(1, (2400 - age) / 600);
+        const x = Math.min(marks[i].x, w - 30);
         c.globalAlpha = alpha;
-        line(x, ground, 0.8);
-        c.font = "22px " + EMOJI_FONT;
+        line(x, ground, 0.85);
+        c.fillStyle = "#000";
+        c.font = "34px " + EMOJI_FONT;
         c.textAlign = "center";
-        c.fillText(t.land, x, ground + 2);
-        c.font = "800 13px sans-serif";
+        c.fillText(t.land, x, ground + 6 - Math.min(age, 200) / 20);
+
+        const text = marks[i].label + " " + Math.round(marks[i].d) + "m";
+        c.font = "800 15px sans-serif";
+        const tw = c.measureText(text).width + 18;
+        const ty = ground - 54 - age / 50;
+        const tx = Math.min(Math.max(x, tw / 2 + 4), w - tw / 2 - 4);
+        c.fillStyle = "rgba(255,255,255,0.92)";
+        c.beginPath();
+        c.roundRect ? c.roundRect(tx - tw / 2, ty - 16, tw, 24, 12) : c.rect(tx - tw / 2, ty - 16, tw, 24);
+        c.fill();
         c.fillStyle = "#04283f";
-        c.fillText(marks[i].label + " " + Math.round(marks[i].d) + "m", x, ground - 30 - age / 60);
+        c.fillText(text, tx, ty);
         c.globalAlpha = 1;
       }
 
-      // 날아가는 중인 공
+      // 날아가는 공
       for (let i = flights.length - 1; i >= 0; i -= 1) {
         const f = flights[i];
         const p = (now - f.born) / f.dur;
         if (p >= 1) {
           flights.splice(i, 1);
           marks.push({ x: xFor(f.d, w), d: f.d, born: now, label: f.bonus ? "핫픽스!" : labelFor(f.d) });
-          if (marks.length > 8) marks.shift();
+          if (marks.length > 6) marks.shift();
           continue;
         }
-        const x = LAUNCH_X + (xFor(f.d, w) - LAUNCH_X) * p;
-        const peak = Math.min(ground - 26, (10 + f.d * 1.1) * t.arc * (h / 180));
-        const y = ground - 8 - 4 * peak * p * (1 - p);
-        // 꼬리
-        for (let k = 1; k <= 4; k += 1) {
-          const q = Math.max(0, p - k * 0.025);
-          const tx = LAUNCH_X + (xFor(f.d, w) - LAUNCH_X) * q;
-          const ty = ground - 8 - 4 * peak * q * (1 - q);
-          c.fillStyle = "rgba(255,255,255," + (0.5 - k * 0.1) + ")";
+        const x0 = LAUNCH_X + 14;
+        const x1 = xFor(f.d, w);
+        const peak = Math.min(ground - 46, (16 + f.d * 1.4) * t.arc * (h / 200));
+        const posX = (q) => x0 + (x1 - x0) * q;
+        const posY = (q) => ground - 12 - 4 * peak * q * (1 - q);
+        const x = posX(p);
+        const y = posY(p);
+
+        // 땅에 비치는 그림자: 높이 올라갈수록 작고 옅어진다
+        const lift = Math.min(1, (ground - 12 - y) / Math.max(peak, 1));
+        c.fillStyle = "rgba(0,0,0," + (0.28 - lift * 0.18) + ")";
+        c.beginPath();
+        c.ellipse(x, ground + 4, 16 * (1 - lift * 0.5), 4 * (1 - lift * 0.4), 0, 0, Math.PI * 2);
+        c.fill();
+
+        // 긴 꼬리
+        for (let k = 1; k <= 9; k += 1) {
+          const q = Math.max(0, p - k * 0.022);
+          c.fillStyle = "rgba(3,105,161," + (0.55 - k * 0.055) + ")";
           c.beginPath();
-          c.arc(tx, ty, 5 - k, 0, Math.PI * 2);
+          c.arc(posX(q), posY(q), Math.max(1.5, 8 - k * 0.7), 0, Math.PI * 2);
           c.fill();
         }
-        line(x, y, 0.9);
-        if (t.ball) {
-          c.font = (f.bonus ? "30px " : "24px ") + EMOJI_FONT;
+
+        line(x, y, 0.95);
+        if (t.ball || f.bonus) {
+          // 흰 공이 하늘·구름에 묻히지 않게 진한 테두리 빛을 준다
+          c.shadowColor = "rgba(4, 40, 63, 0.85)";
+          c.shadowBlur = 10;
+          c.fillStyle = "#000";
+          c.font = (f.bonus ? "50px " : "42px ") + EMOJI_FONT;
           c.textAlign = "center";
-          c.fillText(f.bonus ? "🔥" : t.ball, x, y + 8);
+          c.textBaseline = "middle";
+          c.fillText(f.bonus ? "🔥" : t.ball, x, y);
+          c.textBaseline = "alphabetic";
+          c.shadowBlur = 0;
         } else {
-          c.fillStyle = f.bonus ? "#fde047" : "#ffffff";
-          c.strokeStyle = "#94a3b8";
-          c.lineWidth = 1.5;
+          const r = theme === "baseball" ? 14 : 11;
+          c.shadowColor = "rgba(4, 40, 63, 0.85)";
+          c.shadowBlur = 10;
+          c.fillStyle = "#ffffff";
+          c.strokeStyle = "#64748b";
+          c.lineWidth = 2;
           c.beginPath();
-          c.arc(x, y, f.bonus ? 8 : 6, 0, Math.PI * 2);
+          c.arc(x, y, r, 0, Math.PI * 2);
           c.fill();
           c.stroke();
+          c.shadowBlur = 0;
+          if (theme === "baseball") { // 빨간 실밥
+            c.strokeStyle = "#dc2626";
+            c.lineWidth = 1.8;
+            c.beginPath();
+            c.arc(x - r * 1.15, y, r * 0.95, -0.7, 0.7);
+            c.stroke();
+            c.beginPath();
+            c.arc(x + r * 1.15, y, r * 0.95, Math.PI - 0.7, Math.PI + 0.7);
+            c.stroke();
+          }
         }
+
+        // 날아가는 동안 거리가 실시간으로 올라간다
+        c.font = "800 15px sans-serif";
+        c.textAlign = "center";
+        c.fillStyle = "#04283f";
+        c.fillText(Math.round(f.d * p) + "m", x, Math.max(16, y - 30));
       }
     }
 
