@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>흔들어서 커밋 메시지 뽑기</title>
-  <meta name="description" content="폰을 흔들어 게이지를 채우면 커밋 메시지가 나와요. 센서가 없으면 버튼으로도 할 수 있어요.">
+  <meta name="description" content="폰을 흔들어 게이지를 채우면 커밋 메시지가 나와요. 기록 도전, 등급, 레어 메시지 수집까지! 센서가 없으면 버튼으로도 할 수 있어요.">
   <meta name="theme-color" content="#38bdf8">
   <style>
     :root {
@@ -18,6 +18,7 @@
       --line: #d3e5f1;
       --bg: #f3f9fe;
       --card: #ffffff;
+      --gold: #eab308;
       --radius: 14px;
     }
 
@@ -47,10 +48,11 @@
     main { padding: 20px 0 48px; }
 
     .panel {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       padding: 22px 18px;
       background: var(--card);
       border: 1.5px solid var(--line);
@@ -59,6 +61,19 @@
     }
 
     .sensor-status { margin: 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+    /* 시간·기록 */
+    .hud {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      margin-top: 22px; /* 핫픽스 보너스가 뜨는 자리 */
+      font-variant-numeric: tabular-nums;
+    }
+    .timer { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+    .best { color: var(--muted); font-size: 0.85rem; }
 
     .meter {
       width: 100%;
@@ -75,7 +90,15 @@
       border-radius: 999px;
       background: linear-gradient(90deg, var(--blue-light), var(--blue));
     }
-    .meter-label { margin: -6px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .meter-label { margin: -4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .stage {
+      margin: 0;
+      min-height: 1.6em;
+      color: var(--blue-dark);
+      font: 700 0.95rem/1.6 ui-monospace, "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+      text-align: center;
+    }
 
     .shake-btn {
       display: inline-flex;
@@ -101,7 +124,7 @@
     }
     .shake-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--blue-dark); }
     .shake-btn:disabled { opacity: 0.5; cursor: default; }
-    .shake-btn .icon { font-size: 3rem; line-height: 1; }
+    .shake-btn .icon { font-size: 3.2rem; line-height: 1; }
     .shake-btn.is-shaking { animation: shake 0.3s linear; }
 
     @keyframes shake {
@@ -113,6 +136,25 @@
     }
 
     .hint { margin: 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+    /* 핫픽스 보너스: 잠깐 떴다가 사라지는 노란 버튼 */
+    .bonus {
+      position: absolute;
+      z-index: 2;
+      min-height: 44px;
+      padding: 6px 14px;
+      border: 0;
+      border-radius: 999px;
+      background: #fde047;
+      color: #422006;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #ca8a04;
+      animation: bob 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes bob { to { transform: translateY(-5px); } }
 
     .btn {
       min-height: 44px;
@@ -142,8 +184,26 @@
       animation: pop 0.35s ease-out;
     }
     .result[hidden] { display: none; }
+    .result.is-rare {
+      background: #fffbeb;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px #fef3c7;
+    }
     .result h2 { margin: 0 0 4px; font-size: 1.15rem; }
-    .result .sub { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+    .result .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+    .badge {
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .badge--rare { background: #fde68a; color: #713f12; }
+    .badge--record { background: #fecdd3; color: #881337; }
+    .badge[hidden] { display: none; }
 
     .msg {
       margin: 0;
@@ -159,16 +219,99 @@
 
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .copy-note { margin: 10px 0 0; min-height: 1.5em; color: var(--blue-dark); font-size: 0.9rem; font-weight: 600; }
+    .collection { margin: 0; color: var(--muted); font-size: 0.85rem; }
 
     @keyframes pop {
       from { transform: scale(0.95); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
 
+    /* 성공 폭죽 */
+    .confetti {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .confetti span {
+      position: absolute;
+      top: -40px;
+      font-size: 1.6rem;
+      animation: fall var(--d) ease-in forwards;
+    }
+    @keyframes fall {
+      to { transform: translate(var(--x), 110vh) rotate(var(--r)); }
+    }
+
     .footer { padding: 0 0 32px; color: var(--muted); font-size: 0.8rem; text-align: center; }
 
+    /* 랭킹 */
+    a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+    .submit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+    .submit label { font-size: 0.9rem; font-weight: 700; }
+    .submit input {
+      flex: 1 1 120px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 4px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      font: inherit;
+    }
+    .rank-hint { margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; }
+    .rank {
+      margin-top: 18px;
+      padding: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .rank h2 { margin: 0 0 10px; font-size: 1.15rem; }
+    .rank .chips { justify-content: flex-start; }
+    .rank-note { margin: 10px 0; color: var(--muted); font-size: 0.85rem; min-height: 1.4em; }
+    .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 2.2em minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+    }
+    .rank-row.is-mine { background: var(--blue-soft); box-shadow: inset 0 0 0 1.5px var(--blue); }
+    .rank-no { font-weight: 800; text-align: center; }
+    .rank-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-score { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+
+    /* 날아가는 장면 */
+    .scene {
+      display: block;
+      width: 100%;
+      height: 190px;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: var(--blue-soft);
+    }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .chip {
+      min-height: 40px;
+      padding: 4px 16px;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+
     @media (prefers-reduced-motion: reduce) {
-      .shake-btn.is-shaking, .result { animation: none; }
+      .shake-btn.is-shaking, .result, .bonus { animation: none; }
     }
   </style>
 </head>
@@ -181,20 +324,33 @@
   </header>
 
   <main class="wrap">
-    <section class="panel" aria-label="게임">
+    <section id="panel" class="panel" aria-label="게임">
       <p id="sensor-status" class="sensor-status" aria-live="polite"></p>
+
+      <div id="themes" class="chips" role="group" aria-label="종목 선택">
+        <button class="chip" type="button" data-theme="baseball" aria-pressed="true">⚾ 야구</button>
+        <button class="chip" type="button" data-theme="golf" aria-pressed="false">⛳ 골프</button>
+        <button class="chip" type="button" data-theme="fishing" aria-pressed="false">🎣 낚시</button>
+      </div>
+      <canvas id="scene" class="scene" role="img" aria-label="세게 흔들수록 공이 멀리 날아가는 장면"></canvas>
+
+      <div class="hud">
+        <span id="timer" class="timer">0.0초</span>
+        <span id="best" class="best"></span>
+      </div>
 
       <div id="meter" class="meter" role="progressbar" aria-label="흔든 정도"
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <span id="fill" class="meter-fill"></span>
       </div>
       <p id="meter-label" class="meter-label">0%</p>
+      <p id="stage" class="stage"></p>
 
       <button id="shake-btn" class="shake-btn" type="button">
-        <span class="icon" aria-hidden="true">📳</span>
+        <span id="face" class="icon" aria-hidden="true">😴</span>
         <span>눌러서 흔들기</span>
       </button>
-      <p class="hint">폰을 세게 흔들거나, 버튼을 연타해서 게이지를 100%까지 채우세요. 가만히 있으면 게이지가 줄어요.</p>
+      <p class="hint">폰을 방망이·골프채·낚싯대처럼 휘둘러 보세요. <b>세게 흔들수록 멀리</b> 날아가요! 센서가 없으면 버튼을 톡톡 눌러요. 누적 300m를 채우면 성공! 노란 <b>🔥 핫픽스</b>가 뜨면 얼른 눌러 보너스!</p>
 
       <button id="enable-motion" class="btn btn--primary" type="button" hidden>폰 흔들기 켜기</button>
     </section>
@@ -202,52 +358,123 @@
     <section id="result" class="result" aria-labelledby="result-title" tabindex="-1" hidden>
       <h2 id="result-title">성공! 오늘의 커밋 메시지</h2>
       <p id="result-sub" class="sub"></p>
+      <div class="badges">
+        <span id="grade" class="badge"></span>
+        <span id="rare-tag" class="badge badge--rare" hidden>✨ 레어 메시지</span>
+        <span id="record-tag" class="badge badge--record" hidden>🏆 신기록</span>
+      </div>
       <pre id="msg" class="msg"></pre>
       <div class="actions">
         <button id="copy-msg" class="btn btn--primary" type="button">메시지 복사</button>
         <button id="copy-cmd" class="btn" type="button">git 명령 복사</button>
         <button id="again" class="btn" type="button">다시 흔들기</button>
       </div>
+      <div class="submit">
+        <label for="nick">닉네임</label>
+        <input id="nick" type="text" maxlength="12" autocomplete="nickname" placeholder="12자 이내">
+        <a id="submit-rank" class="btn btn--primary" href="#" target="_blank" rel="noopener noreferrer">랭킹에 올리기 ↗</a>
+      </div>
+      <p class="rank-hint">GitHub 이슈로 기록이 올라가요. 올리려면 GitHub 로그인이 필요해요.</p>
       <p id="copy-note" class="copy-note" aria-live="polite"></p>
+      <p id="collection" class="collection"></p>
+    </section>
+
+    <section id="rank" class="rank" aria-labelledby="rank-title">
+      <h2 id="rank-title">🏆 Top 10</h2>
+      <div id="rank-tabs" class="chips" role="group" aria-label="랭킹 종류">
+        <button class="chip" type="button" data-rank="global" aria-pressed="true">전체 랭킹</button>
+        <button class="chip" type="button" data-rank="local" aria-pressed="false">내 기록</button>
+        <button id="rank-refresh" class="chip" type="button" aria-label="랭킹 새로고침">↻</button>
+      </div>
+      <p id="rank-note" class="rank-note" aria-live="polite"></p>
+      <ol id="rank-list" class="rank-list"></ol>
     </section>
   </main>
 
   <p class="footer wrap">센서는 https 주소에서만 동작해요. 흔들어도 반응이 없으면 버튼으로 해 주세요.</p>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
 
   <script>
   (() => {
     "use strict";
 
     /* ---------- 설정 ---------- */
-    const GOAL = 100;            // 게이지 목표
-    const SHAKE_MIN = 10;        // 이 값(m/s²)보다 크게 변해야 흔든 것으로 본다
-    const SHAKE_GAP_MS = 80;     // 센서 입력 최소 간격
-    const TAP_GAIN = 7;          // 버튼 한 번에 차는 양
-    const DECAY_PER_SEC = 9;     // 가만히 있을 때 줄어드는 양
-    const IDLE_BEFORE_DECAY_MS = 600;
+    const GOAL = 300;            // 목표 누적 비거리(m)
+    const SHAKE_MIN = 10;        // 이 값(m/s²)보다 크게 변해야 휘두른 것으로 본다
+    const MAX_SHAKE = 45;        // 이 값 이상은 최대 힘으로 본다
+    const PEAK_WINDOW_MS = 120;  // 한 번 휘두르는 동안 가장 센 값을 모으는 시간
+    const SWING_GAP_MS = 250;    // 휘두르기 사이 최소 간격
+    const SHORT_M = 12;          // 살살 휘둘렀을 때 한 번의 비거리
+    const LONG_M = 100;          // 최대 힘으로 휘둘렀을 때 한 번의 비거리
+    const TAP_MIN_M = 14;        // 버튼을 한 번 눌렀을 때 비거리(14~30m 사이)
+    const TAP_MAX_M = 30;
+    const BONUS_GAIN = 36;       // 핫픽스 보너스를 누르면 더해지는 비거리
+    const BONUS_LIFE_MS = 2500;  // 핫픽스가 떠 있는 시간
     const SENSOR_WAIT_MS = 1500; // 이 시간 안에 센서 값이 없으면 버튼 모드로 안내
+    const STORE_KEY = "shake-game:v1";
+    const REPO = "korea625-jpg/shake-game"; // 전체 랭킹을 모으는 GitHub 저장소(이슈)
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const $ = (id) => document.getElementById(id);
     const el = {
-      status: $("sensor-status"), meter: $("meter"), fill: $("fill"), label: $("meter-label"),
-      btn: $("shake-btn"), enable: $("enable-motion"), result: $("result"), sub: $("result-sub"),
+      panel: $("panel"), status: $("sensor-status"), timer: $("timer"), best: $("best"),
+      meter: $("meter"), fill: $("fill"), label: $("meter-label"), stage: $("stage"), face: $("face"),
+      btn: $("shake-btn"), enable: $("enable-motion"),
+      result: $("result"), sub: $("result-sub"), grade: $("grade"), rareTag: $("rare-tag"), recordTag: $("record-tag"),
       msg: $("msg"), copyMsg: $("copy-msg"), copyCmd: $("copy-cmd"), again: $("again"), note: $("copy-note"),
+      collection: $("collection"), confetti: $("confetti"),
+      nick: $("nick"), submit: $("submit-rank"), rankNote: $("rank-note"), rankList: $("rank-list"),
     };
+
+    /* ---------- 기록(최고 기록·모은 메시지)은 이 폰의 브라우저에만 저장한다 ---------- */
+    function loadStore() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (saved && Array.isArray(saved.seen)) {
+          return {
+            best: Number.isFinite(saved.best) ? saved.best : null,
+            bestHit: Number.isFinite(saved.bestHit) ? saved.bestHit : 0,
+            seen: saved.seen.map(String),
+            nick: typeof saved.nick === "string" ? saved.nick.slice(0, 12) : "",
+            runs: Array.isArray(saved.runs)
+              ? saved.runs
+                  .filter((r) => r && typeof r.name === "string" && Number.isFinite(r.sec) && Number.isFinite(r.m))
+                  .slice(0, 10)
+              : [],
+          };
+        }
+      } catch { /* 저장소를 못 쓰면 이번 판만 기억한다 */ }
+      return { best: null, bestHit: 0, seen: [], nick: "", runs: [] };
+    }
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* 무시 */ }
+    }
+    const store = loadStore();
 
     /* ---------- 상태 ---------- */
     let energy = 0;
     let done = false;
     let startedAt = 0;
     let lastHit = 0;
-    let hits = { motion: 0, tap: 0 };
+    let hits = { motion: 0, tap: 0, bonus: 0 };
     let sensorOn = false;
     let listening = false;
     let last = null;
-    let lastMotionAt = 0;
+    let swingPeak = 0;
+    let peakTimer = 0;
+    let lastSwingAt = 0;
+    let bestHit = 0; // 이번 판에서 가장 멀리 보낸 한 번(m)
     let rafId = 0;
     let lastFrame = 0;
     let shakeTimer = 0;
+    let bonusTimer = 0;
+    let bonusExpire = 0;
+    let bonusEl = null;
+    let stageAt = -1;
+    let theme = "baseball";
+    let sceneRaf = 0;
+    const flights = []; // 날아가는 중인 공
+    const marks = [];   // 방금 떨어진 자리
     let current = null; // { text, command }
 
     function rand(list) { return list[Math.floor(Math.random() * list.length)]; }
@@ -263,40 +490,98 @@
       test: ["테스트 하나 추가", "깨진 테스트를 고침", "손으로 눌러 본 것을 테스트로 남김"],
       chore: ["정리만 했음", "안 쓰는 파일 삭제", "의존성 정리", "금요일 오후의 정리"],
     };
+    // 너무 느리게(C 등급) 채우면 나오는 메시지
+    const WIP = ["일단 올림 나머지는 내일의 내가 함", "자고 일어나서 다시 보기", "되는지 모르겠지만 올림", "점심 먹고 계속"];
+    // 가끔(S 등급이면 더 자주) 나오는 레어 메시지
+    const RARE = [
+      { type: "feat", scope: "퇴근", subject: "드디어 퇴근 기능 구현" },
+      { type: "fix", scope: "월요일", subject: "월요일을 삭제함" },
+      { type: "revert", scope: "인생", subject: "어제 커밋 취소하고 치킨 시키기" },
+      { type: "feat", scope: "점심", subject: "오늘 메뉴를 정함 (이게 제일 어려웠음)" },
+      { type: "chore", scope: "커피", subject: "카페인 의존성 업데이트" },
+      { type: "docs", scope: "전설", subject: "이 코드를 이해한 사람은 저자뿐이었다" },
+    ];
     const SCOPES = ["앱", "화면", "지도", "카드", "데이터", "배포", "문서", "스타일", "설정", "버튼"];
     const TRAILERS = ["손목", "어깨", "집중력", "커피", "금요일 오후", "마지막 남은 의지"];
+    const GRADES = [
+      { name: "S", max: 4, title: "전설의 손목" },
+      { name: "A", max: 7, title: "프로 흔들러" },
+      { name: "B", max: 12, title: "무난한 흔들기" },
+      { name: "C", max: Infinity, title: "너무 얌전해요" },
+    ];
+    const TOTAL_MESSAGES =
+      Object.values(SUBJECTS).reduce((sum, list) => sum + list.length, 0) + WIP.length + RARE.length;
+
+    // 게이지가 차오르는 단계마다 얼굴과 git 명령이 바뀐다.
+    const STAGES = [
+      { at: 0, face: "😴", text: "$ git init   (흔들어서 시작!)" },
+      { at: 25, face: "🙂", text: "$ git add ." },
+      { at: 50, face: "😤", text: "$ git commit" },
+      { at: 75, face: "🔥", text: "$ git push   (거의 다 왔어요!)" },
+      { at: 100, face: "🚀", text: "$ git merge   완료!" },
+    ];
 
     function makeMessage() {
-      const type = rand(Object.keys(SUBJECTS));
-      const subject = rand(SUBJECTS[type]);
-      const scope = rand(SCOPES);
-      const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+      const elapsed = (performance.now() - startedAt) / 1000;
+      const grade = GRADES.find((g) => elapsed <= g.max);
+      const isRare = Math.random() < (grade.name === "S" ? 0.35 : 0.12);
+
+      let type;
+      let scope = rand(SCOPES);
+      let subject;
+      if (isRare) {
+        const pick = rand(RARE);
+        type = pick.type; scope = pick.scope; subject = pick.subject;
+      } else if (grade.name === "C") {
+        type = "wip"; subject = rand(WIP);
+      } else {
+        type = rand(Object.keys(SUBJECTS)); subject = rand(SUBJECTS[type]);
+      }
+
       const total = hits.motion + hits.tap;
       const how = hits.motion >= hits.tap ? "폰 흔들기" : "버튼 연타";
-
       const title = type + "(" + scope + "): " + subject;
-      const body = [
+      const lines = [
         "- 흔든 횟수: " + total + "번",
-        "- 걸린 시간: " + seconds + "초",
+        "- 걸린 시간: " + elapsed.toFixed(1) + "초",
         "- 방식: " + how,
-        "",
-        "Shaken-by: " + rand(TRAILERS),
-      ].join("\n");
+        "- 최고 비거리: " + Math.round(bestHit) + "m",
+        "- 등급: " + grade.name + " (" + grade.title + ")",
+      ];
+      if (hits.bonus > 0) lines.push("- 핫픽스 잡은 횟수: " + hits.bonus + "번");
+      lines.push("", "Shaken-by: " + rand(TRAILERS));
+      const body = lines.join("\n");
 
       return {
-        title, body,
+        title, body, grade, isRare, elapsed, total, how,
+        key: type + "|" + subject,
         text: title + "\n\n" + body,
         command: 'git commit -m "' + title + '" -m "' + body + '"',
-        seconds, total, how,
       };
     }
 
     /* ---------- 화면 ---------- */
+    function updateStage() {
+      let stage = STAGES[0];
+      for (const s of STAGES) if ((energy / GOAL) * 100 >= s.at) stage = s;
+      if (stage.at === stageAt) return;
+      stageAt = stage.at;
+      el.face.textContent = stage.face;
+      el.stage.textContent = stage.text;
+    }
+
     function render() {
-      const pct = Math.round(energy);
-      el.fill.style.width = energy + "%";
-      el.label.textContent = pct + "%";
+      const pct = Math.round((energy / GOAL) * 100);
+      el.fill.style.width = (energy / GOAL) * 100 + "%";
+      el.label.textContent = Math.round(energy) + "m / " + GOAL + "m (" + pct + "%)";
       el.meter.setAttribute("aria-valuenow", String(pct));
+      updateStage();
+    }
+
+    function showBest() {
+      el.best.textContent = store.best === null
+        ? "아직 기록 없음"
+        : "최고 " + store.best.toFixed(1) + "초 · 최장 " + Math.round(store.bestHit) + "m";
     }
 
     function setStatus(text) { el.status.textContent = text; }
@@ -310,6 +595,206 @@
       shakeTimer = setTimeout(() => el.btn.classList.remove("is-shaking"), 320);
     }
 
+    function confetti(count) {
+      if (reduceMotion) return;
+      const pieces = ["🎉", "✨", "🚀", "💙", "⭐"];
+      for (let i = 0; i < count; i += 1) {
+        const span = document.createElement("span");
+        span.textContent = rand(pieces);
+        span.style.left = Math.random() * 100 + "%";
+        span.style.setProperty("--x", Math.random() * 160 - 80 + "px");
+        span.style.setProperty("--r", Math.random() * 720 - 360 + "deg");
+        span.style.setProperty("--d", 1.6 + Math.random() * 1.4 + "s");
+        el.confetti.append(span);
+      }
+      setTimeout(() => el.confetti.replaceChildren(), 3300);
+    }
+
+    /* ---------- 날아가는 장면 ---------- */
+    const THEMES = {
+      baseball: { launcher: "🏏", ball: "⚾", sky: ["#7dd3fc", "#e0f2fe"], ground: "#4ade80", land: "💥", arc: 0.9,
+                  labels: ["땅볼", "안타", "큰 타구", "홈런!"] },
+      golf: { launcher: "🏌️", ball: null, sky: ["#bae6fd", "#f0f9ff"], ground: "#22c55e", land: "⛳", arc: 0.6,
+              labels: ["퍼팅", "굿샷", "나이스샷", "장타!"] },
+      fishing: { launcher: "🎣", ball: "🐟", sky: ["#fde68a", "#e0f2fe"], ground: "#38bdf8", land: "💦", arc: 0.45,
+                 labels: ["찰랑", "캐스팅", "멋진 캐스팅", "대어 포착!"], line: true },
+    };
+    const LAUNCH_X = 48;
+    const EMOJI_FONT = "'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+    const scene = $("scene");
+    const sceneCtx = scene.getContext ? scene.getContext("2d") : null;
+
+    function sizeScene() {
+      if (!sceneCtx) return;
+      const dpr = window.devicePixelRatio || 1;
+      scene.width = Math.round(scene.clientWidth * dpr);
+      scene.height = Math.round(scene.clientHeight * dpr);
+      drawScene(performance.now());
+    }
+
+    // 힘(m)에 따라 공이 날아가는 거리가 달라진다: 100m면 오른쪽 끝 근처까지 간다.
+    function xFor(meters, w) { return LAUNCH_X + (Math.min(meters, 110) / 100) * (w - LAUNCH_X - 28); }
+
+    function launch(meters, isBonus) {
+      if (!sceneCtx) return;
+      flights.push({ d: meters, born: performance.now(), dur: reduceMotion ? 10 : 450 + meters * 8, bonus: isBonus });
+      if (!sceneRaf) sceneRaf = requestAnimationFrame(sceneTick);
+    }
+
+    function sceneTick(now) {
+      drawScene(now);
+      sceneRaf = flights.length || marks.length ? requestAnimationFrame(sceneTick) : 0;
+    }
+
+    function labelFor(meters) {
+      const labels = THEMES[theme].labels;
+      return labels[meters < 30 ? 0 : meters < 55 ? 1 : meters < 80 ? 2 : 3];
+    }
+
+    function drawScene(now) {
+      if (!sceneCtx) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = scene.clientWidth;
+      const h = scene.clientHeight;
+      const t = THEMES[theme];
+      const ground = h - 36;
+      const c = sceneCtx;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+
+      const sky = c.createLinearGradient(0, 0, 0, ground);
+      sky.addColorStop(0, t.sky[0]);
+      sky.addColorStop(1, t.sky[1]);
+      c.fillStyle = sky;
+      c.fillRect(0, 0, w, ground);
+      c.fillStyle = t.ground;
+      c.fillRect(0, ground, w, h - ground);
+
+      // 거리 눈금
+      c.fillStyle = "rgba(4, 40, 63, 0.7)";
+      c.font = "600 11px sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "top";
+      for (let m = 25; m <= 100; m += 25) {
+        const x = xFor(m, w);
+        c.fillRect(x - 0.5, ground, 1, 6);
+        c.fillText(m + "m", x, ground + 9);
+      }
+
+      c.textBaseline = "alphabetic";
+      c.font = "34px " + EMOJI_FONT;
+      c.fillText(t.launcher, LAUNCH_X - 14, ground - 4);
+
+      // 낚싯줄: 낚싯대 끝에서 미끼까지
+      const tipX = LAUNCH_X + 6;
+      const tipY = ground - 34;
+      function line(x, y, alpha) {
+        if (!t.line) return;
+        c.strokeStyle = "rgba(255,255,255," + alpha + ")";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(tipX, tipY);
+        c.quadraticCurveTo((tipX + x) / 2, Math.max(tipY, y) + 24, x, y);
+        c.stroke();
+      }
+
+      // 떨어진 자리 표시
+      for (let i = marks.length - 1; i >= 0; i -= 1) {
+        const age = now - marks[i].born;
+        if (age > 1900) { marks.splice(i, 1); continue; }
+        const alpha = Math.min(1, (1900 - age) / 500);
+        const x = marks[i].x;
+        c.globalAlpha = alpha;
+        line(x, ground, 0.8);
+        c.font = "22px " + EMOJI_FONT;
+        c.textAlign = "center";
+        c.fillText(t.land, x, ground + 2);
+        c.font = "800 13px sans-serif";
+        c.fillStyle = "#04283f";
+        c.fillText(marks[i].label + " " + Math.round(marks[i].d) + "m", x, ground - 30 - age / 60);
+        c.globalAlpha = 1;
+      }
+
+      // 날아가는 중인 공
+      for (let i = flights.length - 1; i >= 0; i -= 1) {
+        const f = flights[i];
+        const p = (now - f.born) / f.dur;
+        if (p >= 1) {
+          flights.splice(i, 1);
+          marks.push({ x: xFor(f.d, w), d: f.d, born: now, label: f.bonus ? "핫픽스!" : labelFor(f.d) });
+          if (marks.length > 8) marks.shift();
+          continue;
+        }
+        const x = LAUNCH_X + (xFor(f.d, w) - LAUNCH_X) * p;
+        const peak = Math.min(ground - 26, (10 + f.d * 1.1) * t.arc * (h / 180));
+        const y = ground - 8 - 4 * peak * p * (1 - p);
+        // 꼬리
+        for (let k = 1; k <= 4; k += 1) {
+          const q = Math.max(0, p - k * 0.025);
+          const tx = LAUNCH_X + (xFor(f.d, w) - LAUNCH_X) * q;
+          const ty = ground - 8 - 4 * peak * q * (1 - q);
+          c.fillStyle = "rgba(255,255,255," + (0.5 - k * 0.1) + ")";
+          c.beginPath();
+          c.arc(tx, ty, 5 - k, 0, Math.PI * 2);
+          c.fill();
+        }
+        line(x, y, 0.9);
+        if (t.ball) {
+          c.font = (f.bonus ? "30px " : "24px ") + EMOJI_FONT;
+          c.textAlign = "center";
+          c.fillText(f.bonus ? "🔥" : t.ball, x, y + 8);
+        } else {
+          c.fillStyle = f.bonus ? "#fde047" : "#ffffff";
+          c.strokeStyle = "#94a3b8";
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(x, y, f.bonus ? 8 : 6, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        }
+      }
+    }
+
+    function setTheme(name) {
+      if (!THEMES[name]) return;
+      theme = name;
+      document.querySelectorAll("#themes .chip").forEach((chip) => {
+        chip.setAttribute("aria-pressed", String(chip.dataset.theme === name));
+      });
+      drawScene(performance.now());
+    }
+
+    /* ---------- 핫픽스 보너스 ---------- */
+    function removeBonus() {
+      clearTimeout(bonusExpire);
+      if (bonusEl) { bonusEl.remove(); bonusEl = null; }
+    }
+
+    function scheduleBonus() {
+      clearTimeout(bonusTimer);
+      if (done) return;
+      bonusTimer = setTimeout(spawnBonus, 2000 + Math.random() * 2500);
+    }
+
+    function spawnBonus() {
+      if (done) return;
+      removeBonus();
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bonus";
+      button.textContent = "🔥 핫픽스 +" + BONUS_GAIN + "m";
+      button.style.left = 6 + Math.random() * 56 + "%";
+      button.style.top = 4 + Math.random() * 10 + "%";
+      button.addEventListener("click", () => {
+        removeBonus();
+        addEnergy(BONUS_GAIN, "bonus");
+        scheduleBonus();
+      });
+      el.panel.append(button);
+      bonusEl = button;
+      bonusExpire = setTimeout(() => { removeBonus(); scheduleBonus(); }, BONUS_LIFE_MS);
+    }
+
     /* ---------- 게이지 ---------- */
     function startLoop() {
       if (rafId) return;
@@ -318,13 +803,8 @@
     }
 
     function tick(now) {
-      const dt = Math.min(0.1, (now - lastFrame) / 1000);
-      lastFrame = now;
-      if (!done && energy > 0 && now - lastHit > IDLE_BEFORE_DECAY_MS) {
-        energy = Math.max(0, energy - DECAY_PER_SEC * dt);
-        render();
-      }
-      if (!done && energy > 0) {
+      if (!done && startedAt) {
+        el.timer.textContent = ((now - startedAt) / 1000).toFixed(1) + "초";
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -334,27 +814,54 @@
     function addEnergy(amount, source) {
       if (done) return;
       const now = performance.now();
-      if (!startedAt || energy === 0) startedAt = startedAt && energy > 0 ? startedAt : now;
+      if (!startedAt) { startedAt = now; scheduleBonus(); } // 첫 입력부터 시간이 흐른다
       lastHit = now;
       hits[source] += 1;
       energy = Math.min(GOAL, energy + amount);
+      launch(amount, source === "bonus");
+      if (source !== "bonus" && amount > bestHit) bestHit = amount;
       render();
       pulseButton();
       // 진동 모터가 있는 폰은 흔들 때마다 짧게 울린다. (iPhone Safari는 진동을 지원하지 않는다.)
-      if (energy < GOAL && navigator.vibrate) navigator.vibrate(12);
+      if (energy < GOAL && navigator.vibrate) navigator.vibrate(Math.round(8 + amount / 3)); // 세게 칠수록 길게
       if (energy >= GOAL) { finish(); } else { startLoop(); }
     }
 
     function finish() {
       done = true;
       el.btn.disabled = true;
-      if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
+      clearTimeout(bonusTimer);
+      removeBonus();
 
       current = makeMessage();
+      el.timer.textContent = current.elapsed.toFixed(1) + "초";
+
+      const isRecord = store.best === null || current.elapsed < store.best;
+      if (isRecord) store.best = current.elapsed;
+      const isNew = !store.seen.includes(current.key);
+      if (isNew) store.seen.push(current.key);
+      if (bestHit > store.bestHit) store.bestHit = bestHit;
+      store.runs.push({ name: cleanName(el.nick.value), sec: Math.round(current.elapsed * 10) / 10, m: Math.round(bestHit) });
+      store.runs.sort(byRank);
+      store.runs.length = Math.min(store.runs.length, 10);
+      saveStore();
+      showBest();
+
+      if (navigator.vibrate) navigator.vibrate(current.isRare ? [80, 40, 80, 40, 240] : [80, 40, 160]);
+
       el.msg.textContent = current.text;
-      el.sub.textContent = current.total + "번, " + current.seconds + "초 만에 채웠어요. (" + current.how + ")";
+      el.sub.textContent = current.total + "번, " + current.elapsed.toFixed(1) + "초 만에 " + GOAL + "m를 채웠어요. (" + current.how + ", 최고 " + Math.round(bestHit) + "m)";
+      el.grade.textContent = "등급 " + current.grade.name + " · " + current.grade.title;
+      el.rareTag.hidden = !current.isRare;
+      el.recordTag.hidden = !isRecord;
+      el.result.classList.toggle("is-rare", current.isRare);
+      el.collection.textContent =
+        "메시지 도감 " + store.seen.length + "/" + TOTAL_MESSAGES + (isNew ? " · 새 메시지 발견!" : " · 이미 모은 메시지예요");
       el.note.textContent = "";
+      updateSubmit();
+      renderRank();
       el.result.hidden = false;
+      confetti(current.isRare ? 70 : 36);
       el.result.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
       el.result.focus({ preventScroll: true });
     }
@@ -363,9 +870,20 @@
       done = false;
       energy = 0;
       startedAt = 0;
-      hits = { motion: 0, tap: 0 };
+      hits = { motion: 0, tap: 0, bonus: 0 };
       last = null;
       current = null;
+      stageAt = -1;
+      bestHit = 0;
+      swingPeak = 0;
+      clearTimeout(peakTimer);
+      peakTimer = 0;
+      flights.length = 0;
+      marks.length = 0;
+      drawScene(performance.now());
+      clearTimeout(bonusTimer);
+      removeBonus();
+      el.timer.textContent = "0.0초";
       el.btn.disabled = false;
       el.result.hidden = true;
       render();
@@ -373,6 +891,17 @@
     }
 
     /* ---------- 폰 센서 ---------- */
+    // 휘두르는 동안 가장 센 값을 모았다가 한 번에 날린다. 세게 흔들수록 멀리 간다.
+    function endSwing() {
+      const peak = swingPeak;
+      swingPeak = 0;
+      peakTimer = 0;
+      lastSwingAt = performance.now();
+      if (done) return;
+      const power = (Math.min(peak, MAX_SHAKE) - SHAKE_MIN) / (MAX_SHAKE - SHAKE_MIN);
+      addEnergy(SHORT_M + power * (LONG_M - SHORT_M), "motion");
+    }
+
     function onMotion(event) {
       const a = event.accelerationIncludingGravity || event.acceleration;
       // 센서가 없는 PC 브라우저는 값이 비어 있는 이벤트를 한 번 보낸다.
@@ -388,9 +917,9 @@
       const now = performance.now();
       if (last) {
         const delta = Math.hypot(a.x - last.x, a.y - last.y, a.z - last.z);
-        if (delta > SHAKE_MIN && now - lastMotionAt > SHAKE_GAP_MS) {
-          lastMotionAt = now;
-          addEnergy(Math.min(delta, 40) * 0.5, "motion");
+        if (delta > SHAKE_MIN && now - lastSwingAt > SWING_GAP_MS) {
+          swingPeak = Math.max(swingPeak, delta);
+          if (!peakTimer) peakTimer = setTimeout(endSwing, PEAK_WINDOW_MS);
         }
       }
       last = { x: a.x, y: a.y, z: a.z };
@@ -438,6 +967,102 @@
         });
     }
 
+    /* ---------- 랭킹 ---------- */
+    let rankTab = "global";
+    let globalRows = null;     // 전체 랭킹(null이면 아직 못 불러옴)
+    let globalState = "idle";  // idle | loading | error | ok
+
+    // 기록이 빠를수록, 같으면 비거리가 길수록 위에 둔다.
+    function byRank(a, b) { return a.sec - b.sec || b.m - a.m; }
+
+    function cleanName(value) {
+      const name = String(value || "").replace(/[\r\n·\[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 12);
+      return name || "익명";
+    }
+
+    // 기록은 "[기록] 이름 · 7.2초 · 92m" 모양의 GitHub 이슈 제목으로 모은다.
+    function updateSubmit() {
+      if (!current) return;
+      const title = "[기록] " + cleanName(el.nick.value) + " · " + current.elapsed.toFixed(1) + "초 · " + Math.round(bestHit) + "m";
+      const body = current.text + "\n\n(흔들어서 커밋 메시지 뽑기에서 만든 기록이에요)";
+      el.submit.href =
+        "https://github.com/" + REPO + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+    }
+
+    function parseRows(issues) {
+      const best = new Map();
+      for (const issue of issues) {
+        if (issue.pull_request || typeof issue.title !== "string") continue;
+        const m = /^\[기록\]\s*(.+?)\s*·\s*(\d+(?:\.\d+)?)초\s*·\s*(\d+)m\s*$/.exec(issue.title);
+        if (!m) continue;
+        const row = { name: cleanName(m[1]), sec: Number(m[2]), m: Number(m[3]) };
+        if (!(row.sec >= 1 && row.sec <= 999 && row.m >= 0 && row.m <= 110)) continue; // 말이 안 되는 기록은 뺀다
+        const old = best.get(row.name);
+        if (!old || byRank(row, old) < 0) best.set(row.name, row); // 한 사람은 가장 좋은 기록 하나만
+      }
+      return [...best.values()].sort(byRank).slice(0, 10);
+    }
+
+    function loadGlobal() {
+      if (!window.fetch) { globalState = "error"; renderRank(); return; }
+      globalState = "loading";
+      renderRank();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      fetch("https://api.github.com/repos/" + REPO + "/issues?state=all&per_page=100", {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: controller.signal,
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then((issues) => { globalRows = parseRows(issues); globalState = "ok"; })
+        .catch(() => { globalState = "error"; })
+        .finally(() => { clearTimeout(timer); renderRank(); });
+    }
+
+    function renderRank() {
+      const isGlobal = rankTab === "global";
+      const rows = isGlobal ? globalRows || [] : store.runs;
+      const mine = cleanName(el.nick.value);
+
+      if (isGlobal) {
+        el.rankNote.textContent =
+          globalState === "loading" ? "랭킹을 불러오는 중이에요…"
+          : globalState === "error" ? "랭킹을 불러오지 못했어요. 잠시 뒤 ↻ 를 눌러 주세요. (인터넷이 필요해요)"
+          : rows.length === 0 ? "아직 올라온 기록이 없어요. 첫 번째 주인공이 되어 보세요!"
+          : "GitHub 이슈에 올라온 최근 기록이에요. 빠를수록 위에 올라요.";
+      } else {
+        el.rankNote.textContent = rows.length === 0 ? "아직 내 기록이 없어요. 한 판 해 보세요!" : "이 폰에만 저장되는 내 기록이에요.";
+      }
+
+      el.rankList.replaceChildren();
+      rows.forEach((row, i) => {
+        const li = document.createElement("li");
+        li.className = "rank-row" + (row.name === mine ? " is-mine" : "");
+        const no = document.createElement("span");
+        no.className = "rank-no";
+        no.textContent = ["🥇", "🥈", "🥉"][i] || String(i + 1);
+        const name = document.createElement("span");
+        name.className = "rank-name";
+        name.textContent = row.name;
+        const score = document.createElement("span");
+        score.className = "rank-score";
+        score.textContent = row.sec.toFixed(1) + "초 · " + Math.round(row.m) + "m";
+        li.append(no, name, score);
+        el.rankList.append(li);
+      });
+    }
+
+    function setRankTab(tab) {
+      rankTab = tab;
+      document.querySelectorAll("#rank-tabs [data-rank]").forEach((chip) => {
+        chip.setAttribute("aria-pressed", String(chip.dataset.rank === tab));
+      });
+      renderRank();
+    }
+
     /* ---------- 복사 ---------- */
     function copyText(text) {
       if (navigator.clipboard && window.isSecureContext) {
@@ -464,12 +1089,31 @@
     }
 
     /* ---------- 연결 ---------- */
-    el.btn.addEventListener("click", () => addEnergy(TAP_GAIN, "tap"));
+    el.btn.addEventListener("click", () => addEnergy(TAP_MIN_M + Math.random() * (TAP_MAX_M - TAP_MIN_M), "tap"));
+    document.querySelectorAll("#themes .chip").forEach((chip) => {
+      chip.addEventListener("click", () => setTheme(chip.dataset.theme));
+    });
+    window.addEventListener("resize", sizeScene);
+    document.querySelectorAll("#rank-tabs [data-rank]").forEach((chip) => {
+      chip.addEventListener("click", () => setRankTab(chip.dataset.rank));
+    });
+    $("rank-refresh").addEventListener("click", loadGlobal);
+    el.nick.addEventListener("input", () => {
+      store.nick = el.nick.value.slice(0, 12);
+      saveStore();
+      updateSubmit();
+      renderRank();
+    });
     el.copyMsg.addEventListener("click", () => current && copy(current.text, "커밋 메시지를 복사했어요."));
     el.copyCmd.addEventListener("click", () => current && copy(current.command, "git commit 명령을 복사했어요."));
     el.again.addEventListener("click", reset);
 
     render();
+    showBest();
+    sizeScene();
+    el.nick.value = store.nick;
+    renderRank();
+    loadGlobal();
     setupSensor();
   })();
   </script>
