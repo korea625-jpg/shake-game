@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>흔들어서 커밋 메시지 뽑기</title>
+  <meta name="description" content="폰을 흔들어 게이지를 채우면 커밋 메시지가 나와요. 센서가 없으면 버튼으로도 할 수 있어요.">
+  <meta name="theme-color" content="#38bdf8">
+  <style>
+    :root {
+      --blue: #38bdf8;
+      --blue-dark: #0369a1;
+      --blue-soft: #e0f2fe;
+      --blue-light: #7dd3fc;
+      --on-blue: #04283f;
+      --ink: #16202e;
+      --muted: #5b6676;
+      --line: #d3e5f1;
+      --bg: #f3f9fe;
+      --card: #ffffff;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+
+    .wrap { width: min(560px, 100% - 32px); margin-inline: auto; }
+
+    :focus-visible { outline: 3px solid var(--blue-dark); outline-offset: 2px; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--blue-light) 0%, var(--blue) 100%);
+      color: var(--on-blue);
+      padding: 32px 0 28px;
+    }
+    .hero p { margin: 0 0 4px; opacity: 0.92; }
+    .hero h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); letter-spacing: -0.02em; }
+
+    main { padding: 20px 0 48px; }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 22px 18px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 2px rgba(20, 60, 120, 0.06);
+    }
+
+    .sensor-status { margin: 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+    .meter {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      overflow: hidden;
+      border: 1.5px solid var(--line);
+    }
+    .meter-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue-light), var(--blue));
+    }
+    .meter-label { margin: -6px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .shake-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 160px;
+      height: 160px;
+      border: 0;
+      border-radius: 36px;
+      background: var(--blue);
+      color: var(--on-blue);
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 6px 0 var(--blue-dark);
+    }
+    .shake-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--blue-dark); }
+    .shake-btn:disabled { opacity: 0.5; cursor: default; }
+    .shake-btn .icon { font-size: 3rem; line-height: 1; }
+    .shake-btn.is-shaking { animation: shake 0.3s linear; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-6px) rotate(-7deg); }
+      40% { transform: translateX(6px) rotate(7deg); }
+      60% { transform: translateX(-4px) rotate(-4deg); }
+      80% { transform: translateX(4px) rotate(4deg); }
+    }
+
+    .hint { margin: 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+    .btn {
+      min-height: 44px;
+      padding: 6px 18px;
+      border: 1.5px solid var(--blue-dark);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--blue); color: var(--on-blue); }
+    .btn[hidden] { display: none; }
+    .btn--primary { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+    .btn--primary:hover { background: var(--blue-light); }
+
+    /* 결과 */
+    .result {
+      margin-top: 18px;
+      padding: 20px 18px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-top: 4px solid var(--blue);
+      border-radius: var(--radius);
+      animation: pop 0.35s ease-out;
+    }
+    .result[hidden] { display: none; }
+    .result h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .result .sub { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+
+    .msg {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #e8f3fb;
+      font: 0.92rem/1.6 ui-monospace, "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .copy-note { margin: 10px 0 0; min-height: 1.5em; color: var(--blue-dark); font-size: 0.9rem; font-weight: 600; }
+
+    @keyframes pop {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .footer { padding: 0 0 32px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .shake-btn.is-shaking, .result { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p>코딩하다 막혔을 땐 일단 흔들어요</p>
+      <h1>흔들어서 커밋 메시지 뽑기</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" aria-label="게임">
+      <p id="sensor-status" class="sensor-status" aria-live="polite"></p>
+
+      <div id="meter" class="meter" role="progressbar" aria-label="흔든 정도"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="fill" class="meter-fill"></span>
+      </div>
+      <p id="meter-label" class="meter-label">0%</p>
+
+      <button id="shake-btn" class="shake-btn" type="button">
+        <span class="icon" aria-hidden="true">📳</span>
+        <span>눌러서 흔들기</span>
+      </button>
+      <p class="hint">폰을 세게 흔들거나, 버튼을 연타해서 게이지를 100%까지 채우세요. 가만히 있으면 게이지가 줄어요.</p>
+
+      <button id="enable-motion" class="btn btn--primary" type="button" hidden>폰 흔들기 켜기</button>
+    </section>
+
+    <section id="result" class="result" aria-labelledby="result-title" tabindex="-1" hidden>
+      <h2 id="result-title">성공! 오늘의 커밋 메시지</h2>
+      <p id="result-sub" class="sub"></p>
+      <pre id="msg" class="msg"></pre>
+      <div class="actions">
+        <button id="copy-msg" class="btn btn--primary" type="button">메시지 복사</button>
+        <button id="copy-cmd" class="btn" type="button">git 명령 복사</button>
+        <button id="again" class="btn" type="button">다시 흔들기</button>
+      </div>
+      <p id="copy-note" class="copy-note" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <p class="footer wrap">센서는 https 주소에서만 동작해요. 흔들어도 반응이 없으면 버튼으로 해 주세요.</p>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ---------- 설정 ---------- */
+    const GOAL = 100;            // 게이지 목표
+    const SHAKE_MIN = 10;        // 이 값(m/s²)보다 크게 변해야 흔든 것으로 본다
+    const SHAKE_GAP_MS = 80;     // 센서 입력 최소 간격
+    const TAP_GAIN = 7;          // 버튼 한 번에 차는 양
+    const DECAY_PER_SEC = 9;     // 가만히 있을 때 줄어드는 양
+    const IDLE_BEFORE_DECAY_MS = 600;
+    const SENSOR_WAIT_MS = 1500; // 이 시간 안에 센서 값이 없으면 버튼 모드로 안내
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      status: $("sensor-status"), meter: $("meter"), fill: $("fill"), label: $("meter-label"),
+      btn: $("shake-btn"), enable: $("enable-motion"), result: $("result"), sub: $("result-sub"),
+      msg: $("msg"), copyMsg: $("copy-msg"), copyCmd: $("copy-cmd"), again: $("again"), note: $("copy-note"),
+    };
+
+    /* ---------- 상태 ---------- */
+    let energy = 0;
+    let done = false;
+    let startedAt = 0;
+    let lastHit = 0;
+    let hits = { motion: 0, tap: 0 };
+    let sensorOn = false;
+    let listening = false;
+    let last = null;
+    let lastMotionAt = 0;
+    let rafId = 0;
+    let lastFrame = 0;
+    let shakeTimer = 0;
+    let current = null; // { text, command }
+
+    function rand(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    /* ---------- 커밋 메시지 재료 (따옴표·$·백틱은 넣지 않는다: git 명령에 그대로 붙이기 때문) ---------- */
+    const SUBJECTS = {
+      feat: ["흔들면 되는 기능 추가", "일단 되는 버전 추가", "아무도 안 시킨 기능 추가", "버튼 하나 더 추가", "갑자기 떠오른 기능 추가"],
+      fix: ["어제의 나를 용서하며 수정", "null 체크 하나 추가", "고쳤는데 왜 되는지 모름", "오타 하나 때문에 한 시간 쓴 것 수정", "캐시 지우니까 되는 문제 수정"],
+      docs: ["README에 한 줄 더 추가", "주석을 진짜 설명으로 수정", "6개월 뒤의 나를 위한 메모 추가", "문서 오타 수정"],
+      style: ["들여쓰기로 싸우지 않기로 함", "공백 정리", "색을 스카이 블루로 통일", "줄 맞춤만 했음"],
+      refactor: ["동작은 그대로 이름만 정리", "함수 하나를 둘로 나눔", "복붙한 코드를 한 곳으로 모음", "변수 이름 다시 짓기"],
+      perf: ["조금 빨라진 것 같음", "불필요한 반복 제거", "한 번만 계산하도록 수정"],
+      test: ["테스트 하나 추가", "깨진 테스트를 고침", "손으로 눌러 본 것을 테스트로 남김"],
+      chore: ["정리만 했음", "안 쓰는 파일 삭제", "의존성 정리", "금요일 오후의 정리"],
+    };
+    const SCOPES = ["앱", "화면", "지도", "카드", "데이터", "배포", "문서", "스타일", "설정", "버튼"];
+    const TRAILERS = ["손목", "어깨", "집중력", "커피", "금요일 오후", "마지막 남은 의지"];
+
+    function makeMessage() {
+      const type = rand(Object.keys(SUBJECTS));
+      const subject = rand(SUBJECTS[type]);
+      const scope = rand(SCOPES);
+      const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+      const total = hits.motion + hits.tap;
+      const how = hits.motion >= hits.tap ? "폰 흔들기" : "버튼 연타";
+
+      const title = type + "(" + scope + "): " + subject;
+      const body = [
+        "- 흔든 횟수: " + total + "번",
+        "- 걸린 시간: " + seconds + "초",
+        "- 방식: " + how,
+        "",
+        "Shaken-by: " + rand(TRAILERS),
+      ].join("\n");
+
+      return {
+        title, body,
+        text: title + "\n\n" + body,
+        command: 'git commit -m "' + title + '" -m "' + body + '"',
+        seconds, total, how,
+      };
+    }
+
+    /* ---------- 화면 ---------- */
+    function render() {
+      const pct = Math.round(energy);
+      el.fill.style.width = energy + "%";
+      el.label.textContent = pct + "%";
+      el.meter.setAttribute("aria-valuenow", String(pct));
+    }
+
+    function setStatus(text) { el.status.textContent = text; }
+
+    function pulseButton() {
+      if (reduceMotion) return;
+      el.btn.classList.remove("is-shaking");
+      void el.btn.offsetWidth; // 애니메이션을 처음부터 다시 시작
+      el.btn.classList.add("is-shaking");
+      clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(() => el.btn.classList.remove("is-shaking"), 320);
+    }
+
+    /* ---------- 게이지 ---------- */
+    function startLoop() {
+      if (rafId) return;
+      lastFrame = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      if (!done && energy > 0 && now - lastHit > IDLE_BEFORE_DECAY_MS) {
+        energy = Math.max(0, energy - DECAY_PER_SEC * dt);
+        render();
+      }
+      if (!done && energy > 0) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    }
+
+    function addEnergy(amount, source) {
+      if (done) return;
+      const now = performance.now();
+      if (!startedAt || energy === 0) startedAt = startedAt && energy > 0 ? startedAt : now;
+      lastHit = now;
+      hits[source] += 1;
+      energy = Math.min(GOAL, energy + amount);
+      render();
+      pulseButton();
+      // 진동 모터가 있는 폰은 흔들 때마다 짧게 울린다. (iPhone Safari는 진동을 지원하지 않는다.)
+      if (energy < GOAL && navigator.vibrate) navigator.vibrate(12);
+      if (energy >= GOAL) { finish(); } else { startLoop(); }
+    }
+
+    function finish() {
+      done = true;
+      el.btn.disabled = true;
+      if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
+
+      current = makeMessage();
+      el.msg.textContent = current.text;
+      el.sub.textContent = current.total + "번, " + current.seconds + "초 만에 채웠어요. (" + current.how + ")";
+      el.note.textContent = "";
+      el.result.hidden = false;
+      el.result.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+      el.result.focus({ preventScroll: true });
+    }
+
+    function reset() {
+      done = false;
+      energy = 0;
+      startedAt = 0;
+      hits = { motion: 0, tap: 0 };
+      last = null;
+      current = null;
+      el.btn.disabled = false;
+      el.result.hidden = true;
+      render();
+      el.btn.focus({ preventScroll: true });
+    }
+
+    /* ---------- 폰 센서 ---------- */
+    function onMotion(event) {
+      const a = event.accelerationIncludingGravity || event.acceleration;
+      // 센서가 없는 PC 브라우저는 값이 비어 있는 이벤트를 한 번 보낸다.
+      if (!a || a.x == null || a.y == null || a.z == null) return;
+
+      if (!sensorOn) {
+        sensorOn = true;
+        el.enable.hidden = true;
+        setStatus("센서가 켜졌어요. 폰을 흔들어 보세요! (버튼도 쓸 수 있어요)");
+      }
+      if (done) { last = null; return; }
+
+      const now = performance.now();
+      if (last) {
+        const delta = Math.hypot(a.x - last.x, a.y - last.y, a.z - last.z);
+        if (delta > SHAKE_MIN && now - lastMotionAt > SHAKE_GAP_MS) {
+          lastMotionAt = now;
+          addEnergy(Math.min(delta, 40) * 0.5, "motion");
+        }
+      }
+      last = { x: a.x, y: a.y, z: a.z };
+    }
+
+    function listen() {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("devicemotion", onMotion);
+      setTimeout(() => {
+        if (!sensorOn) setStatus("센서 값이 오지 않아요. 아래 버튼을 눌러서 플레이하세요.");
+      }, SENSOR_WAIT_MS);
+    }
+
+    function setupSensor() {
+      if (!("DeviceMotionEvent" in window)) {
+        setStatus("이 브라우저는 흔들기 센서를 지원하지 않아요. 아래 버튼을 눌러서 플레이하세요.");
+        return;
+      }
+      if (typeof DeviceMotionEvent.requestPermission === "function") {
+        // iPhone(Safari): 사용자가 직접 누른 뒤에만 권한을 물어볼 수 있다.
+        setStatus("폰을 흔들려면 센서 권한이 필요해요. 싫으면 버튼으로도 할 수 있어요.");
+        el.enable.hidden = false;
+        el.enable.addEventListener("click", askPermission);
+        return;
+      }
+      setStatus("센서를 확인하는 중이에요… 바로 버튼으로 해도 돼요.");
+      listen();
+    }
+
+    function askPermission() {
+      DeviceMotionEvent.requestPermission()
+        .then((answer) => {
+          if (answer === "granted") {
+            setStatus("권한을 받았어요. 폰을 흔들어 보세요!");
+            listen();
+          } else {
+            el.enable.hidden = true;
+            setStatus("권한이 없어서 센서는 못 써요. 아래 버튼을 눌러서 플레이하세요.");
+          }
+        })
+        .catch(() => {
+          el.enable.hidden = true;
+          setStatus("센서를 켜지 못했어요. 아래 버튼을 눌러서 플레이하세요.");
+        });
+    }
+
+    /* ---------- 복사 ---------- */
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise((resolve, reject) => {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand && document.execCommand("copy");
+        area.remove();
+        ok ? resolve() : reject(new Error("copy failed"));
+      });
+    }
+
+    function copy(text, okMessage) {
+      copyText(text)
+        .then(() => { el.note.textContent = okMessage; })
+        .catch(() => { el.note.textContent = "복사하지 못했어요. 위 메시지를 길게 눌러 직접 복사해 주세요."; });
+    }
+
+    /* ---------- 연결 ---------- */
+    el.btn.addEventListener("click", () => addEnergy(TAP_GAIN, "tap"));
+    el.copyMsg.addEventListener("click", () => current && copy(current.text, "커밋 메시지를 복사했어요."));
+    el.copyCmd.addEventListener("click", () => current && copy(current.command, "git commit 명령을 복사했어요."));
+    el.again.addEventListener("click", reset);
+
+    render();
+    setupSensor();
+  })();
+  </script>
+</body>
+</html>
