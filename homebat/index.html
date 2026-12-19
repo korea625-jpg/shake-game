@@ -102,6 +102,8 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
     <button class="ghost" data-lv="2" aria-pressed="false">어려움</button>
   </div>
   <label class="ghost lag">폰 타이밍 보정 <input id="lag" type="range" min="-100" max="250" step="10" value="90"> <output id="lagV">+90ms</output></label>
+  <button class="ghost" id="snd" aria-pressed="true">소리 켜짐</button>
+  <button class="ghost" id="vox" aria-pressed="true">해설 켜짐</button>
   <button class="ghost" id="fs">전체화면</button>
   <button class="ghost" id="reset">새 경기</button>
 </div>
@@ -372,12 +374,30 @@ const ballTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#f7f5ef';g.fillRect(0,0,w
 const ball=new T3.Mesh(new T3.SphereGeometry(.06,20,14),mat(0xffffff,{map:ballTex,roughness:.5}));ball.castShadow=true;ball.visible=false;scene.add(ball);
 
 // 효과음
-let ac=null,crowdG=null;
-function tone(f,d,type='sine',v=.2,slide){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
-function noise(d,v,type,f){if(!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=f;g.gain.value=v;s.connect(fl).connect(g).connect(ac.destination);s.start()}
-function startCrowd(){if(!ac||crowdG)return;const n=ac.sampleRate*3,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.6;crowdG=ac.createGain();crowdG.gain.value=.035;s.connect(f).connect(crowdG).connect(ac.destination);s.start()}
-function roar(v,d){if(!crowdG)return;const t=ac.currentTime;crowdG.gain.cancelScheduledValues(t);crowdG.gain.setValueAtTime(crowdG.gain.value,t);crowdG.gain.linearRampToValueAtTime(v,t+.25);crowdG.gain.linearRampToValueAtTime(.035,t+d)}
-const sfx={crack:()=>{noise(.09,1,'highpass',1500);tone(2200,.06,'square',.05);noise(.25,.25,'bandpass',600)},whoosh:()=>noise(.22,.35,'bandpass',420),mitt:()=>{noise(.08,.9,'lowpass',900);tone(120,.08,'sine',.3)},ump:()=>tone(330,.3,'sawtooth',.04,260)};
+let ac=null,crowdG=null,master=null,rev=null,crowdF=[];const SND={on:true,voice:true};
+function audioInit(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
+  const len=ac.sampleRate*1.9|0,ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)*(i<ac.sampleRate*.02?.3:1)}
+  rev=ac.createConvolver();rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.32;rev.connect(rg).connect(master)}
+function out(n,wet=.3){n.connect(master);if(wet&&rev){const g=ac.createGain();g.gain.value=wet;n.connect(g).connect(rev)}}
+function tone(f,d,type='sine',v=.2,slide,wet=.2,delay=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);out(g,wet);o.start(t);o.stop(t+d+.02)}
+const NB={};function nbuf(d,pw){const k=d+'_'+pw;if(NB[k])return NB[k];const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,pw);return NB[k]=b}
+function noise(d,v,type,f,q=1,wet=.3,delay=0,pw=3){if(!ac)return;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf(d,pw);fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=v;s.connect(fl).connect(g);out(g,wet);s.start(ac.currentTime+delay)}
+function startCrowd(){if(!ac||crowdG)return;crowdG=ac.createGain();crowdG.gain.value=.05;out(crowdG,.25);
+  const n=ac.sampleRate*4|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=last*.97+(Math.random()*2-1)*.3;a[i]=last}
+  for(const [f,q,v] of[[350,1.2,1],[750,1.8,.8],[1150,2.5,.55],[2400,3,.25]]){const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=.9+Math.random()*.2;const fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=v;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.15+Math.random()*.4;lg.gain.value=v*.35;lfo.connect(lg).connect(g.gain);lfo.start();s.connect(fl).connect(g).connect(crowdG);s.start();crowdF.push(fl)}}
+function roar(v,d){if(!crowdG)return;const t=ac.currentTime;crowdG.gain.cancelScheduledValues(t);crowdG.gain.setValueAtTime(crowdG.gain.value,t);crowdG.gain.linearRampToValueAtTime(.05+v*.9,t+.3);crowdG.gain.linearRampToValueAtTime(.05,t+d);crowdF.forEach((f,i)=>{f.frequency.cancelScheduledValues(t);const b=[350,750,1150,2400][i];f.frequency.setValueAtTime(b,t);f.frequency.linearRampToValueAtTime(b*(1+v*.5),t+.3);f.frequency.linearRampToValueAtTime(b,t+d)})}
+function clapAt(dl,v=.18){for(let k=0;k<7;k++)noise(.05,v*(.5+Math.random()*.5),'bandpass',1400+Math.random()*900,1.2,.35,dl+Math.random()*.035,6)}
+function drumAt(dl,v=.35){tone(95,.22,'sine',v,48,.3,dl);noise(.04,v*.4,'lowpass',300,1,.2,dl)}
+function speak(t){if(!SND.on||!SND.voice||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t.replace(/[!·|].*$/,'').trim());u.lang='ko-KR';u.rate=1.08;u.pitch=.85;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const sfx={
+  crack:(pw=1)=>{noise(.012,1.4*pw,'highpass',2200,.7,.5,0,2);noise(.16,.9*pw,'bandpass',1150,3,.55,0,5);tone(1850,.11,'sine',.12*pw,null,.4);tone(2950,.08,'sine',.07*pw,null,.4);tone(170,.09,'sine',.5*pw,85,.3)},
+  whoosh:()=>{if(!ac)return;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=nbuf(.28,1.5);fl.type='bandpass';fl.Q.value=2;fl.frequency.setValueAtTime(280,t);fl.frequency.exponentialRampToValueAtTime(1100,t+.22);g.gain.value=.45;s.connect(fl).connect(g);out(g,.15);s.start()},
+  mitt:()=>{tone(150,.1,'sine',.55,70,.35);noise(.05,1,'lowpass',1300,1,.45,0,4)},
+  ump:()=>{},
+  thud:()=>{tone(95,.12,'sine',.35,55,.3);noise(.07,.5,'lowpass',500,1,.3)},
+  bang:()=>{noise(.3,1,'lowpass',650,1,.6,0,3);tone(70,.25,'sine',.5,45,.4)}};
+let chantT=0;function chant(now){if(!ac||!SND.on||!running||play||now-chantT<2.6)return;chantT=now;if(pitch&&now>pitch.t0-1.4&&now<pitch.t0+1)return;[0,.28,.84,1.12,1.4].forEach((d,i)=>{clapAt(d);if(i===0||i===2)drumAt(d)})}
 
 // 게임 상태
 const LV=[{kmh:[95,115],tol:1.5,out:.15,types:['직구']},{kmh:[118,140],tol:1,out:.3,types:['직구','직구','커브','슬라이더','체인지업']},{kmh:[135,152],tol:.75,out:.38,types:['직구','커브','슬라이더','체인지업']}];
@@ -396,7 +416,7 @@ const BOARD={kmh:0};
 function hud(){$('sRuns').textContent=st.runs;$('sInn').textContent=st.inn+'회';
   for(const [k,n] of[['b',st.b],['s',st.s],['o',st.outs]])document.querySelectorAll('#sb .'+k+' i').forEach((e,i)=>e.classList.toggle('on',i<n));
   st.bases.forEach((v,i)=>$('b'+(i+1)).setAttribute('fill',v?'#ffd400':'none'));drawBoard();save()}
-function say(t,c,sub,ms=1600){const m=$('msg');m.innerHTML='';m.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;m.append(s)}m.style.color=c;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
+function say(t,c,sub,ms=1600){speak(t);const m=$('msg');m.innerHTML='';m.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;m.append(s)}m.style.color=c;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
 function timing(d){const tol=LV[lv].tol,span=300;$('zh').style.width=(200*tol/span*100)+'%';$('zr').style.width=(100*tol/span*100)+'%';$('mk').style.left=(50+Math.max(-1,Math.min(1,d/span))*50)+'%';$('tb').style.opacity=1}
 
 function newPitch(){
@@ -434,9 +454,9 @@ function simulate(p0,v0){const pts=[],p=p0.clone(),v=v0.clone(),dt=1/120;let t=0
     pts.push({t,p:p.clone()})}
   return{pts,hr,ground,wall}}
 function contact(diff,power){
-  pitch.done=true;sfx.crack();const tol=LV[lv].tol,q=1-Math.abs(diff)/(170*tol);
+  pitch.done=true;const tol=LV[lv].tol,q=1-Math.abs(diff)/(170*tol);
   const c=(Math.random()*2-1)*(.22+.78*(1-q));
-  const pv=pitch.kmh/3.6,ev=(8+.2*pv+30*power)*(.6+.4*q)*(1-.42*Math.abs(c)**1.3);
+  const pv=pitch.kmh/3.6,ev=(8+.2*pv+30*power)*(.6+.4*q)*(1-.42*Math.abs(c)**1.3);sfx.crack(Math.min(1.2,ev/40));
   const bpos=posAt(pitch,pitch.T-.012);
   let la=17+c*40+(bpos.y-.78)*15+(Math.random()-.5)*8,spr=diff/(170*tol)*58+(Math.random()-.5)*12;
   if(Math.abs(c)>.9){spr=(Math.random()<.5?-1:1)*(120+Math.random()*50);la=Math.abs(la)+20}
@@ -444,7 +464,7 @@ function contact(diff,power){
   const sim=simulate(bpos,V(Math.sin(sr)*Math.cos(lr)*ev,Math.sin(lr)*ev,-Math.cos(sr)*Math.cos(lr)*ev));
   const pts=sim.pts,last=pts[pts.length-1],gi=sim.ground>=0?sim.ground:pts.length-1,gp=pts[gi].p,peak=Math.max(...pts.map(o=>o.p.y));
   const res={ev:Math.round(ev*3.6),la:Math.round(la),dist:0};
-  const P={pts,t:0,res,f:null,ft:null,catchI:-1,evI:0,done:false,ev:null};
+  const P={gi,wall:sim.wall,pts,t:0,res,f:null,ft:null,catchI:-1,evI:0,done:false,ev:null};
   if(sim.hr>=0){res.k='HR';P.evI=sim.hr;res.dist=Math.round(Math.hypot(last.p.x,last.p.z)*1.04)}
   else if(!fairAt(gp)){res.k='FOUL';P.evI=Math.min(gi,90);
     const f=fielders[gp.x<0?3:0],d=f.home.distanceTo(V(gp.x,0,gp.z));
@@ -513,6 +533,8 @@ function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pt
   if(P.runEnd!=null)runBatter(P,dt);
   ball.visible=true;ball.scale.setScalar(Math.max(2,cam.position.distanceTo(ball.position)/14));
   {P.hist=P.hist||[];P.hist.unshift(ball.position.clone());if(P.hist.length>TRN)P.hist.pop();const a=trail.geometry.attributes.position.array;for(let k=0;k<TRN;k++){const q=P.hist[Math.min(k,P.hist.length-1)];a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z}trail.geometry.attributes.position.needsUpdate=true;const flying=!caught||(P.throw&&P.t>=P.catchT+.8&&P.t<P.catchT+.8+P.throw.T+.3);trail.visible=flying;if(!flying)P.hist.length=0}
+  if(P.gi>=0&&i>=P.gi&&!P.thudS&&!caught&&P.res.k!=='HR'){P.thudS=1;sfx.thud()}
+  if(P.wall>=0&&i>=P.wall&&!P.bangS){P.bangS=1;sfx.bang();roar(.3,1.5)}
   if(!P.done&&P.t>=P.evT){P.done=true;resolve(P)}
   const bp=ball.position;
   const fcam=P.f&&P.res.k!=='HR'&&P.res.k!=='FOUL'&&(left<.95||P.t>tc);
@@ -566,7 +588,7 @@ const SWING_DIR=+(new URLSearchParams(location.search).get('sd')||1);
 let lastT=performance.now()/1000;
 function frame(){
   const now=performance.now()/1000,dt=Math.min(.05,now-lastT);lastT=now;
-  posePitcher(now);poseBatter(now,dt);if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
+  posePitcher(now);poseBatter(now,dt);chant(now);if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
   if(pitch&&!play){const t=now-pitch.t0;
     if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.rotation.x-=dt*40;
       if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;BOARD.kmh=pitch.kmh;drawBoard();$('pi').style.opacity=1}
@@ -605,10 +627,12 @@ $('lag').oninput=e=>{lagMs=+e.target.value;$('lagV').textContent=(lagMs>0?'+':''
 startPeer();
 
 // 입력
-$('start').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();startCrowd()}catch(e){}cover.hidden=true;running=true;newPitch()};
+$('start').onclick=()=>{try{audioInit();ac.resume();startCrowd()}catch(e){}cover.hidden=true;running=true;newPitch()};
 $('swing').onclick=e=>{e.currentTarget.blur();doSwing()};
 cv.addEventListener('pointerdown',doSwing);
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&cover.hidden&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){e.preventDefault();doSwing()}});
+$('snd').onclick=e=>{SND.on=!SND.on;e.currentTarget.textContent=SND.on?'소리 켜짐':'소리 꺼짐';e.currentTarget.setAttribute('aria-pressed',SND.on);if(master)master.gain.value=SND.on?.9:0;if(!SND.on&&window.speechSynthesis)speechSynthesis.cancel()};
+$('vox').onclick=e=>{SND.voice=!SND.voice;e.currentTarget.textContent=SND.voice?'해설 켜짐':'해설 꺼짐';e.currentTarget.setAttribute('aria-pressed',SND.voice);if(!SND.voice&&window.speechSynthesis)speechSynthesis.cancel()};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await stage.requestFullscreen()}catch(e){}};
 $('reset').onclick=()=>{st=fresh();hud();say('새 경기','#fff');$('tb').style.opacity=0;if(running)next(1000)};
 const lvB=[...document.querySelectorAll('[data-lv]')];
