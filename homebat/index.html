@@ -60,7 +60,8 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 #cover[hidden]{display:none}
 #link{position:absolute;right:2%;bottom:4%;display:flex;gap:10px;align-items:center;background:rgba(8,14,26,.9);color:#fff;border-radius:12px;padding:10px 14px 10px 10px;font-size:clamp(11px,1.3vw,16px);max-width:46%}
 #link b{display:block;font-size:1.15em}#link span{display:block;color:#cdd8e4}#lkCnt{color:#3ddc84!important;font-weight:700}
-#qr{background:#fff;padding:6px;border-radius:6px;line-height:0}#qr img,#qr svg{width:clamp(70px,11vw,140px);height:auto;display:block}
+#qr,#qr2{background:#fff;padding:5px;border-radius:6px;line-height:0}#qr svg,#qr2 svg{width:clamp(58px,8vw,110px);height:auto;display:block}.qb{text-align:center}.qb b{font-size:.9em;margin-top:3px}
+#wait{left:50%;top:40%;transform:translateX(-50%);background:rgba(8,14,26,.88);padding:.5em 1.1em;border-radius:12px;font-size:clamp(14px,2vw,26px);display:none}#wait.on{display:block}
 #link.small #qr{display:none}
 #lt{left:2%;bottom:16%;display:flex;align-items:stretch;background:rgba(8,14,26,.92);border-radius:10px;overflow:hidden;font-size:clamp(12px,1.6vw,22px);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #lt.on{transform:none}#lt .no{background:#c8102e;display:flex;align-items:center;padding:0 .7em;font-family:'Black Han Sans';font-weight:400;font-size:1.6em}#lt div{padding:.45em .9em}#lt b{display:block;font-size:1.25em}#lt span{color:#cdd8e4;font-weight:400}
@@ -83,7 +84,8 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
   <div class="hud" id="lt"><span class="no" id="ltNo">1</span><div><b id="ltName">김민준</b><span id="ltRec">오늘 첫 타석</span></div></div>
   <div class="hud" id="rp">REPLAY</div>
   <div class="hud" id="tb"><div class="lb"><span>빠름</span><span>타이밍</span><span>늦음</span></div><div class="tr"><span class="z" style="width:100%;background:rgba(255,210,122,.35)"></span><span class="z" id="zh" style="background:rgba(61,220,132,.7)"></span><span class="z" id="zr" style="background:var(--acc)"></span><span class="mk" id="mk"></span></div></div>
-  <div id="link"><div id="qr"></div><div><b>폰 배트 연결</b><span id="lkMsg">연결 준비 중…</span><span id="lkCnt"></span></div></div>
+  <div id="link"><div class="qb"><div id="qr"></div><b>타자</b></div><div class="qb"><div id="qr2"></div><b>투수</b></div><div><b>폰 연결</b><span id="lkMsg">연결 준비 중…</span><span id="lkCnt"></span></div></div>
+  <div class="hud" id="wait"></div>
   <div id="cover" hidden>
     <h2>플레이 볼!</h2>
     <p>투수가 던진 공이 홈플레이트에 오는 순간 <b>스페이스바</b>를 누르거나 화면을 클릭·탭하세요.</p>
@@ -409,30 +411,34 @@ const LV=[{kmh:[95,115],tol:1.5,out:.15,types:['직구']},{kmh:[118,140],tol:1,o
 const PT={'직구':{m:1,a:[0,-9.8+4.2,0]},'커브':{m:.8,a:[1.2,-9.8-8,0]},'슬라이더':{m:.9,a:[3.2,-9.8-1.5,0]},'체인지업':{m:.84,a:[-1.4,-9.8-3,0]}};
 const ZN={x:.25,y0:.5,y1:1.08};
 let st,lv=1,running=false,pitch=null,flight=null,play=null,swingT=-9,timer=0,msgT=0,camBack=0;
-const fresh=()=>({inn:1,outs:0,b:0,s:0,runs:0,hits:0,hr:0,bases:[0,0,0],bo:0,line:Array.from({length:9},()=>({ab:0,h:0,hr:0}))});
+const fresh=()=>({inn:1,outs:0,b:0,s:0,runs:0,hits:0,hr:0,bases:[0,0,0],score:[0,0],half:0,bo:0,line:Array.from({length:9},()=>({ab:0,h:0,hr:0}))});
 const NAMES9=['김민준','이서준','박도윤','최예준','정시우','강하준','조지호','윤주원','장건우'];let paHit=0,paWalk=0,introNext=true,introUntil=0;
 function paEnd(){if(!st.line)return;const L=st.line[st.bo];if(!paWalk)L.ab++;if(paHit)L.h++;if(paHit===2)L.hr++;paHit=0;paWalk=0;st.bo=(st.bo+1)%9;introNext=true}
 function showIntro(){if(!st.line)return;const L=st.line[st.bo];$('ltNo').textContent=(st.bo+1);$('ltName').textContent=NAMES9[st.bo]+'  '+(st.bo+1)+'번 타자';$('ltRec').textContent=L.ab||L.h?'오늘 '+L.ab+'타수 '+L.h+'안타'+(L.hr?' '+L.hr+'홈런':''):'오늘 첫 타석';$('lt').classList.add('on');setTimeout(()=>$('lt').classList.remove('on'),3600)}
 function save(){try{window.claude?.hot?.snapshot(()=>({st,lv}))}catch(e){}}
 
 function drawBoard(){const g=sbC.getContext('2d');g.fillStyle='#05070c';g.fillRect(0,0,1024,400);g.fillStyle='#0d1420';for(let x=0;x<1024;x+=8)for(let y=0;y<400;y+=8)g.fillRect(x+1,y+1,6,6);
-  g.font='bold 64px sans-serif';g.textBaseline='middle';g.fillStyle='#ffd400';g.fillText(st.inn+'회',50,80);g.fillStyle='#fff';g.textAlign='right';g.fillText('우리팀  '+st.runs,974,80);g.textAlign='left';
+  g.font='bold 64px sans-serif';g.textBaseline='middle';g.fillStyle='#ffd400';g.fillText(st.inn+'회',50,80);g.fillStyle='#fff';g.textAlign='right';g.fillText(twoP()&&st.score?TEAMS[0]+' '+st.score[0]+' : '+st.score[1]+' '+TEAMS[1]:'우리팀  '+st.runs,974,80);g.textAlign='left';
   g.font='bold 54px sans-serif';const row=(l,n,c,y)=>{g.fillStyle='#fff';g.fillText(l,50,y);for(let i=0;i<n[1];i++){g.fillStyle=i<n[0]?c:'#222a36';g.beginPath();g.arc(150+i*70,y,24,0,7);g.fill()}};
   row('B',[st.b,3],'#3ddc84',190);row('S',[st.s,2],'#ffd400',270);row('O',[st.outs,2],'#ff4d4d',350);
   g.fillStyle='#9fb3c8';g.textAlign='right';g.fillText('안타 '+st.hits,974,190);g.fillText('홈런 '+st.hr,974,270);if(BOARD.kmh){g.fillStyle='#ffd400';g.fillText(BOARD.kmh+' km/h',974,350)}g.textAlign='left';sbT.needsUpdate=true}
 const BOARD={kmh:0};
-function hud(){$('sRuns').textContent=st.runs;$('sInn').textContent=st.inn+'회';
+function hud(){if(!st)return;if(twoP()&&st.score){$('sb').querySelector('.tm').textContent=TEAMS[0]+' '+st.score[0]+' : '+st.score[1]+' '+TEAMS[1];$('sRuns').textContent='';$('sInn').textContent=st.inn+'회'+(st.half?'말':'초')}else{$('sb').querySelector('.tm').textContent='우리팀';$('sRuns').textContent=st.runs;$('sInn').textContent=st.inn+'회'}
   for(const [k,n] of[['b',st.b],['s',st.s],['o',st.outs]])document.querySelectorAll('#sb .'+k+' i').forEach((e,i)=>e.classList.toggle('on',i<n));
   st.bases.forEach((v,i)=>$('b'+(i+1)).setAttribute('fill',v?'#ffd400':'none'));drawBoard();save()}
 function say(t,c,sub,ms=1600){speak(t);const m=$('msg');m.innerHTML='';m.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;m.append(s)}m.style.color=c;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
 function timing(d){const tol=LV[lv].tol,span=300;$('zh').style.width=(200*tol/span*100)+'%';$('zr').style.width=(100*tol/span*100)+'%';$('mk').style.left=(50+Math.max(-1,Math.min(1,d/span))*50)+'%';$('tb').style.opacity=1}
 
-function newPitch(){
-  const L=LV[lv],type=L.types[(Math.random()*L.types.length)|0],pt=PT[type];
-  const kmh=Math.round((L.kmh[0]+Math.random()*(L.kmh[1]-L.kmh[0]))*pt.m);
-  const out=Math.random()<L.out;let tx,ty;
+let waiting=0,waitUntil=0;
+function newPitch(cu){
+  if(!cu&&twoP()){waiting=1;waitUntil=performance.now()/1000+15;toPitcher({t:'ready',balls:st.b,strikes:st.s,outs:st.outs});$('wait').classList.add('on');return}
+  waiting=0;$('wait').classList.remove('on');
+  const L=LV[lv],type=cu&&PT[cu.type]?cu.type:L.types[(Math.random()*L.types.length)|0],pt=PT[type];
+  let kmh=Math.round((L.kmh[0]+Math.random()*(L.kmh[1]-L.kmh[0]))*pt.m);if(cu&&cu.type){kmh=Math.round(Math.min(158,(118+22*Math.max(.6,Math.min(1.3,cu.p||1)))*pt.m))}
+  let out=Math.random()<L.out,tx,ty;
   if(out){if(Math.random()<.55){tx=(Math.random()<.5?-1:1)*(ZN.x+.08+Math.random()*.2);ty=ZN.y0+Math.random()*(ZN.y1-ZN.y0)}else{tx=(Math.random()-.5)*2*ZN.x;ty=Math.random()<.5?ZN.y0-.12-Math.random()*.2:ZN.y1+.1+Math.random()*.2}}
   else{tx=(Math.random()-.5)*2*ZN.x*.85;ty=ZN.y0+.05+Math.random()*(ZN.y1-ZN.y0-.1)}
+  if(cu&&cu.type){tx=Math.max(-.75,Math.min(.75,cu.x*.55+(Math.random()-.5)*.08));ty=Math.max(.2,Math.min(1.5,.79+cu.y*.5+(Math.random()-.5)*.08));out=!(Math.abs(tx)<=ZN.x+.03&&ty>=ZN.y0-.03&&ty<=ZN.y1+.03)}
   const p0=REAL?RL.rel.clone():V(-.62,1.95,-17.05),tgt=V(tx,ty,0),a=V(...pt.a),T=(-p0.z/(kmh/3.6))*1.04;
   const v0=tgt.clone().sub(p0).sub(a.clone().multiplyScalar(.5*T*T)).divideScalar(T);
   let lead=0;if(introNext){introNext=false;lead=1.8;introUntil=performance.now()/1000+2.1;showIntro()}
@@ -441,10 +447,15 @@ function newPitch(){
 }
 const posAt=(p,t)=>p.p0.clone().addScaledVector(p.v0,t).addScaledVector(p.a,.5*t*t);
 
-function advance(n){const b=st.bases;let r=0;for(let i=2;i>=0;i--){if(b[i]){b[i]=0;if(i+n>=3)r++;else b[i+n]=1}}if(n>=4)r++;else b[n-1]=1;st.runs+=r;return r}
-function walk(){const b=st.bases;let r=0;if(b[0]&&b[1]&&b[2])r=1;if(b[0]&&b[1])b[2]=1;if(b[0])b[1]=1;b[0]=1;st.runs+=r;return r}
+function advance(n){const b=st.bases;let r=0;for(let i=2;i>=0;i--){if(b[i]){b[i]=0;if(i+n>=3)r++;else b[i+n]=1}}if(n>=4)r++;else b[n-1]=1;addRuns(r);return r}
+function walk(){const b=st.bases;let r=0;if(b[0]&&b[1]&&b[2])r=1;if(b[0]&&b[1])b[2]=1;if(b[0])b[1]=1;b[0]=1;addRuns(r);return r}
 const resetCount=()=>{st.b=0;st.s=0;paEnd()};
-function addOut(){st.outs++;resetCount();if(st.outs>=3){setTimeout(()=>{say(st.inn+'회 종료','#ffd400',st.runs+'점');st.inn++;st.outs=0;st.bases=[0,0,0];hud()},1500)}}
+function addRuns(r){st.runs+=r;if(!st.score)st.score=[0,0],st.half=0;st.score[st.half]+=r}
+const TEAMS=['A팀','B팀'];
+function addOut(){st.outs++;resetCount();if(st.outs>=3){setTimeout(()=>{
+  if(twoP()){const was=st.half;st.half^=1;if(st.half===0)st.inn++;say('공수 교대!','#ffd400',TEAMS[st.half]+' 공격 · 폰을 바꿔 드세요',3200);toPhones({t:'swap'})}
+  else{say(st.inn+'회 종료','#ffd400',st.runs+'점');st.inn++}
+  st.outs=0;st.bases=[0,0,0];hud()},1500)}}
 function next(ms){clearTimeout(timer);timer=setTimeout(()=>{if(running)newPitch()},ms)}
 
 function doSwing(power=1){
@@ -605,7 +616,7 @@ const SWING_DIR=+(new URLSearchParams(location.search).get('sd')||1);
 let lastT=performance.now()/1000;
 function frame(){
   const now=performance.now()/1000,dt=Math.min(.05,now-lastT);lastT=now;
-  posePitcher(now);poseBatter(now,dt);chant(now);if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
+  posePitcher(now);poseBatter(now,dt);chant(now);if(waiting){const l=Math.ceil(waitUntil-now);$('wait').textContent='투수가 공을 고르는 중… '+Math.max(0,l)+'초';if(now>waitUntil){toPitcher({t:'auto'});newPitch({auto:1})}}if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
   if(pitch&&!play){const t=now-pitch.t0;
     if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.rotation.x-=dt*40;
       if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;BOARD.kmh=pitch.kmh;drawBoard();$('pi').style.opacity=1}
@@ -626,18 +637,19 @@ function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.se
 new ResizeObserver(resize).observe(cv);
 
 // 폰 배트 연결 (PeerJS)
-const conns=new Set();let lagMs=90;
+const conns=new Set();let lagMs=90,pConn=null;const twoP=()=>!!pConn;
+function toPitcher(m){if(pConn)try{pConn.send(m)}catch(e){}}
 function toPhones(m){for(const c of conns){try{c.send(m)}catch(e){}}}
 function phoneSwing(p){const pw=Math.max(.55,Math.min(1.35,+p||1));setTimeout(()=>{swingT=-9;doSwing(pw)},Math.max(0,lagMs))}
-function linkCount(){$('lkCnt').textContent=conns.size?'연결된 폰 '+conns.size+'대':'';if(conns.size)$('lkMsg').textContent='휘두르면 스윙합니다'}
+function linkCount(){const nb=[...conns].filter(c=>c!==pConn).length;$('lkCnt').textContent=(nb?'타자 폰 '+nb+'대':'')+(pConn?' · 투수 폰 연결':'');if(conns.size)$('lkMsg').textContent=pConn?'2인 대결 모드':'휘두르면 스윙합니다';hud()}
 function startPeer(){
   if(!window.Peer){$('lkMsg').textContent='연결 기능을 불러오지 못했습니다';return}
   const id='hbat-'+Math.random().toString(36).slice(2,8);
   const peer=new Peer(id);
   peer.on('open',pid=>{const url=new URL('phone.html',location.href);url.searchParams.set('c',pid);
-    try{const q=qrcode(0,'M');q.addData(url.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
+    try{const q=qrcode(0,'M');q.addData(url.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0});const u2=new URL('pitcher.html',location.href);u2.searchParams.set('c',pid);const q2=qrcode(0,'M');q2.addData(u2.href);q2.make();$('qr2').innerHTML=q2.createSvgTag({cellSize:4,margin:0})}catch(e){}
     $('lkMsg').textContent='폰 카메라로 QR을 찍으세요';linkCount()});
-  peer.on('connection',c=>{c.on('open',()=>{conns.add(c);linkCount();c.send({t:'hello'})});c.on('data',d=>{if(d&&d.t==='swing')phoneSwing(d.p)});c.on('close',()=>{conns.delete(c);linkCount()})});
+  peer.on('connection',c=>{c.on('open',()=>{conns.add(c);linkCount();c.send({t:'hello'})});c.on('data',d=>{if(!d)return;if(d.t==='swing')phoneSwing(d.p);else if(d.t==='role'&&d.role==='pitcher'){pConn=c;linkCount();if(running&&!pitch?.swung&&!play){clearTimeout(timer);next(300)}}else if(d.t==='pitch'&&c===pConn&&waiting){newPitch(d)}});c.on('close',()=>{conns.delete(c);if(c===pConn){pConn=null;waiting=0;$('wait').classList.remove('on');if(running)next(500)}linkCount()})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{$('lkMsg').textContent='연결 오류: 새로고침해 주세요'});
 }
