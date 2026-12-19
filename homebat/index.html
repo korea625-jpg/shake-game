@@ -166,6 +166,7 @@ import {RenderPass} from './lib/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from './lib/jsm/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from './lib/jsm/postprocessing/ShaderPass.js';
 import {OutputPass} from './lib/jsm/postprocessing/OutputPass.js';
+import {RGBELoader} from './lib/jsm/loaders/RGBELoader.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),stage=$('stage'),cover=$('cover');
@@ -189,14 +190,19 @@ function speckle(g,w,h,n,cols,sz){for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.l
 const mat=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));
 
 // 하늘
-scene.add(new T3.Mesh(new T3.SphereGeometry(600,32,16),new T3.MeshBasicMaterial({side:T3.BackSide,fog:false,map:canvasTex(16,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#02040c');gr.addColorStop(.38,'#0a1630');gr.addColorStop(.49,'#26406a');gr.addColorStop(.5,'#14223a');gr.addColorStop(1,'#0a1220');g.fillStyle=gr;g.fillRect(0,0,w,h)})})));
+const skyM=scene.add(new T3.Mesh(new T3.SphereGeometry(600,32,16),new T3.MeshBasicMaterial({side:T3.BackSide,fog:false,map:canvasTex(16,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#02040c');gr.addColorStop(.38,'#0a1630');gr.addColorStop(.49,'#26406a');gr.addColorStop(.5,'#14223a');gr.addColorStop(1,'#0a1220');g.fillStyle=gr;g.fillRect(0,0,w,h)})})));
 
 // 조명
 scene.add(new T3.HemisphereLight(0xb8ccff,0x2a4a22,.55));
 {const es=new T3.Scene();const sk=document.createElement('canvas');sk.width=16;sk.height=256;const g=sk.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0a1428');gr.addColorStop(.45,'#2c4a7a');gr.addColorStop(.52,'#3a5a3a');gr.addColorStop(1,'#1d3a1a');g.fillStyle=gr;g.fillRect(0,0,16,256);
  const st=new T3.CanvasTexture(sk);st.colorSpace=T3.SRGBColorSpace;es.add(new T3.Mesh(new T3.SphereGeometry(50,32,16),new T3.MeshBasicMaterial({map:st,side:T3.BackSide})));
  for(const a of[-1.05,-.42,.42,1.05,2.6,-2.6]){const p=new T3.Mesh(new T3.PlaneGeometry(9,4),new T3.MeshBasicMaterial({color:new T3.Color(14,13,11),side:T3.DoubleSide}));p.position.set(Math.sin(a)*40,22,-Math.cos(a)*40);p.lookAt(0,0,0);es.add(p)}
- const pm=new T3.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+ const pm=new T3.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose();
+ new RGBELoader().load('models/env.hdr',hdr=>{hdr.mapping=T3.EquirectangularReflectionMapping;
+   const es2=new T3.Scene();es2.add(new T3.Mesh(new T3.SphereGeometry(50,48,24),new T3.MeshBasicMaterial({map:hdr,side:T3.BackSide,color:new T3.Color(.55,.55,.62)})));
+   es.children.filter(o=>o.geometry&&o.geometry.type==='PlaneGeometry').forEach(p=>es2.add(p.clone()));
+   const pm2=new T3.PMREMGenerator(R);const old=scene.environment;scene.environment=pm2.fromScene(es2,.02).texture;pm2.dispose();old&&old.dispose();
+   },undefined,()=>{})}
 const sun=new T3.DirectionalLight(0xfff1dc,2.6);sun.position.set(18,45,14);sun.target.position.set(0,0,-9);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:16,bottom:-16,near:10,far:110});sun.shadow.bias=-.0004;
 scene.add(sun,sun.target);
@@ -647,7 +653,7 @@ function frame(){
   cam.lookAt(look);comp.render();requestAnimationFrame(frame);
 }
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));
-const bloom=new UnrealBloomPass(new T3.Vector2(512,288),.5,.55,1.05);comp.addPass(bloom);
+const bloom=new UnrealBloomPass(new T3.Vector2(512,288),.5,.55,1.35);comp.addPass(bloom);
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=vUv-.5;float v=1.-dot(d,d)*.85;c.rgb*=v;c.rgb=mix(vec3(dot(c.rgb,vec3(.299,.587,.114))),c.rgb,1.12);c.rgb*=vec3(1.03,1.0,.97);gl_FragColor=c;}'});comp.addPass(grade);
 comp.addPass(new OutputPass());
