@@ -66,6 +66,30 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 #lt{left:2%;bottom:16%;display:flex;align-items:stretch;background:rgba(8,14,26,.92);border-radius:10px;overflow:hidden;font-size:clamp(12px,1.6vw,22px);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #lt.on{transform:none}#lt .no{background:#c8102e;display:flex;align-items:center;padding:0 .7em;font-family:'Black Han Sans';font-weight:400;font-size:1.6em}#lt div{padding:.45em .9em}#lt b{display:block;font-size:1.25em}#lt span{color:#cdd8e4;font-weight:400}
 #rp{left:2%;top:18%;background:#c8102e;padding:.3em .8em;border-radius:6px;font-family:'Black Han Sans';font-weight:400;letter-spacing:.08em;font-size:clamp(14px,2vw,26px);opacity:0;transition:opacity .3s}#rp.on{opacity:1;animation:blink 1s infinite}@keyframes blink{50%{opacity:.55}}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}#fx.on{display:block}
+#fx .flash{position:absolute;inset:0;background:#fff;opacity:0}#fx.on .flash{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+#fx .bars{position:absolute;left:-10%;right:-10%;top:30%;height:34%;transform:skewY(-6deg)}
+#fx .bars i{position:absolute;left:0;right:0;transform:translateX(-120%)}
+#fx .bars i:nth-child(1){top:0;height:16%;background:var(--c2,#c8102e)}#fx .bars i:nth-child(2){top:18%;height:64%;background:linear-gradient(90deg,rgba(8,14,26,.0),rgba(8,14,26,.92) 12%,rgba(8,14,26,.92) 88%,rgba(8,14,26,0))}#fx .bars i:nth-child(3){top:84%;height:16%;background:var(--c1,#ffd400)}
+#fx.on .bars i:nth-child(1){animation:bi .45s .05s cubic-bezier(.2,.9,.2,1) forwards,bo .4s 2.5s ease-in forwards}
+#fx.on .bars i:nth-child(2){animation:bi .45s .12s cubic-bezier(.2,.9,.2,1) forwards,bo .4s 2.45s ease-in forwards}
+#fx.on .bars i:nth-child(3){animation:bi2 .45s .19s cubic-bezier(.2,.9,.2,1) forwards,bo2 .4s 2.4s ease-in forwards}
+@keyframes bi{to{transform:none}}@keyframes bo{from{transform:none}to{transform:translateX(120%)}}
+@keyframes bi2{from{transform:translateX(120%)}to{transform:none}}@keyframes bo2{from{transform:none}to{transform:translateX(-120%)}}
+#fx .ttl{position:absolute;left:0;right:0;top:33%;height:28%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#fx .t1{font-family:'Black Han Sans';font-size:clamp(44px,11vw,150px);line-height:1;color:var(--c1,#ffd400);text-shadow:0 0 24px var(--c1,#ffd400),0 6px 0 rgba(0,0,0,.5);opacity:0;transform:scale(2.4);letter-spacing:.02em}
+#fx.on .t1{animation:tz .5s .25s cubic-bezier(.2,1.3,.4,1) forwards,shine 1.2s .8s ease-in-out 2,tout .35s 2.4s ease-in forwards}
+@keyframes tz{to{opacity:1;transform:scale(1)}}@keyframes shine{50%{filter:brightness(1.6) drop-shadow(0 0 18px #fff)}}@keyframes tout{to{opacity:0;transform:scale(.7)}}
+#fx .t2{font-weight:700;color:#fff;font-size:clamp(13px,2vw,26px);margin-top:.3em;opacity:0}#fx.on .t2{animation:tz .4s .6s ease-out forwards,tout .3s 2.4s ease-in forwards}
+#fx .stats{position:absolute;left:0;right:0;top:66%;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#fx .stats div{background:rgba(8,14,26,.9);border-top:3px solid var(--c1,#ffd400);color:#fff;border-radius:8px;padding:.35em .9em;text-align:center;font-size:clamp(11px,1.5vw,20px);opacity:0;transform:translateY(30px)}
+#fx .stats b{display:block;font-family:'Black Han Sans';font-weight:400;font-size:1.7em;color:var(--c1,#ffd400)}
+#fx.on .stats div{animation:su .4s ease-out forwards,tout .3s 2.45s ease-in forwards}#fx.on .stats div:nth-child(2){animation-delay:.85s,2.45s}#fx.on .stats div:nth-child(3){animation-delay:1s,2.45s}#fx.on .stats div:nth-child(1){animation-delay:.7s,2.45s}
+@keyframes su{to{opacity:1;transform:none}}
+#conf{position:absolute;inset:0;width:100%;height:100%}
+#stage.shake{animation:shk .45s linear}@keyframes shk{20%{transform:translate(-8px,5px)}40%{transform:translate(7px,-6px)}60%{transform:translate(-5px,-4px)}80%{transform:translate(4px,5px)}}
+@media (prefers-reduced-motion:reduce){#stage.shake{animation:none}}
 #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9ab;font-size:15px}
 </style>
 <div id="stage">
@@ -83,6 +107,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
   <div class="hud" id="msg"></div>
   <div class="hud" id="lt"><span class="no" id="ltNo">1</span><div><b id="ltName">김민준</b><span id="ltRec">오늘 첫 타석</span></div></div>
   <div class="hud" id="rp">REPLAY</div>
+  <div id="fx" aria-live="polite"><div class="flash"></div><div class="bars"><i></i><i></i><i></i></div><div class="ttl"><span class="t1"></span><span class="t2"></span></div><div class="stats"></div><canvas id="conf"></canvas></div>
   <div class="hud" id="tb"><div class="lb"><span>빠름</span><span>타이밍</span><span>늦음</span></div><div class="tr"><span class="z" style="width:100%;background:rgba(255,210,122,.35)"></span><span class="z" id="zh" style="background:rgba(61,220,132,.7)"></span><span class="z" id="zr" style="background:var(--acc)"></span><span class="mk" id="mk"></span></div></div>
   <div id="link"><div class="qb"><div id="qr"></div><b>타자</b></div><div class="qb"><div id="qr2"></div><b>투수</b></div><div><b>폰 연결</b><span id="lkMsg">연결 준비 중…</span><span id="lkCnt"></span></div></div>
   <div class="hud" id="wait"></div>
@@ -447,6 +472,13 @@ const BOARD={kmh:0};
 function hud(){if(!st)return;if(twoP()&&st.score){$('sb').querySelector('.tm').textContent=TEAMS[0]+' '+st.score[0]+' : '+st.score[1]+' '+TEAMS[1];$('sRuns').textContent='';$('sInn').textContent=st.inn+'회'+(st.half?'말':'초')}else{$('sb').querySelector('.tm').textContent='우리팀';$('sRuns').textContent=st.runs;$('sInn').textContent=st.inn+'회'}
   for(const [k,n] of[['b',st.b],['s',st.s],['o',st.outs]])document.querySelectorAll('#sb .'+k+' i').forEach((e,i)=>e.classList.toggle('on',i<n));
   st.bases.forEach((v,i)=>$('b'+(i+1)).setAttribute('fill',v?'#ffd400':'none'));drawBoard();save()}
+let fxT=0,confP=[],confRun=0;
+function bigFx(t1,t2,stats,c1,c2,opt={}){const fx=$('fx');fx.style.setProperty('--c1',c1);fx.style.setProperty('--c2',c2);fx.querySelector('.t1').textContent=t1;fx.querySelector('.t2').textContent=t2||'';
+  fx.querySelector('.stats').innerHTML='';for(const [k,v] of stats){const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;d.append(b,k);fx.querySelector('.stats').append(d)}
+  fx.classList.remove('on');void fx.offsetWidth;fx.classList.add('on');clearTimeout(fxT);fxT=setTimeout(()=>fx.classList.remove('on'),3000);speak(t2&&/[가-힣]/.test(t2)?t2:t1);
+  if(opt.shake){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+  if(opt.confetti){const cv2=$('conf'),w=cv2.width=cv2.clientWidth,h=cv2.height=cv2.clientHeight;const cols=[c1,c2,'#ffffff','#3ddc84','#5ad1ff'];for(let i=0;i<opt.confetti;i++)confP.push({x:w/2+(Math.random()-.5)*w*.3,y:h*.45,vx:(Math.random()-.5)*w*.025,vy:-Math.random()*h*.03-h*.01,r:Math.random()*6.28,vr:(Math.random()-.5)*.4,s:4+Math.random()*7,c:cols[i%cols.length],l:0});if(!confRun){confRun=1;requestAnimationFrame(confStep)}}}
+function confStep(){const cv2=$('conf'),g=cv2.getContext('2d'),w=cv2.width,h=cv2.height;g.clearRect(0,0,w,h);confP=confP.filter(p=>p.l<200&&p.y<h+20);for(const p of confP){p.l++;p.vy+=h*.0009;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}if(confP.length)requestAnimationFrame(confStep);else{confRun=0;g.clearRect(0,0,w,h)}}
 function say(t,c,sub,ms=1600){speak(t);const m=$('msg');m.innerHTML='';m.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;m.append(s)}m.style.color=c;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
 function timing(d){const tol=LV[lv].tol,span=300;$('zh').style.width=(200*tol/span*100)+'%';$('zr').style.width=(100*tol/span*100)+'%';$('mk').style.left=(50+Math.max(-1,Math.min(1,d/span))*50)+'%';$('tb').style.opacity=1}
 
@@ -536,7 +568,13 @@ function resolve(P){const r=P.res,k=r.k,info='타구 '+r.ev+'km/h · 각도 '+r.
   else if(k==='FOUL'){if(st.s<2)st.s++;roar(.08,1.2)}
   else if(k==='1B'||k==='2B'||k==='3B'||k==='IFH'){const n={'1B':1,'2B':2,'3B':3,IFH:1}[k],runs=advance(n);st.hits++;paHit=1;resetCount();roar(.28,2.5);if(runs)sub=runs+'점 · '+info}
   else{addOut();roar(.12,1.5)}
-  const nm=P.ct==='DIVE'?'다이빙 캐치!':P.ct==='RUN'&&k==='FLYOUT'?'러닝 캐치 아웃':NAMES[k][0];say(nm,NAMES[k][1],sub,ms);hud();toPhones({t:'res',k,txt:nm})}
+  const nm=P.ct==='DIVE'?'다이빙 캐치!':P.ct==='RUN'&&k==='FLYOUT'?'러닝 캐치 아웃':NAMES[k][0];const r2=P.res,st3=[['타구 속도',r2.ev+'km/h'],['발사각',r2.la+'°']];if(r2.dist)st3.push(['비거리',r2.dist+'m']);
+  if(k==='HR')bigFx('HOME RUN','홈런!'+(sub.includes('점 홈런')?' '+sub.split(' · ')[0]:''),st3,'#ffd400','#c8102e',{shake:1,confetti:220});
+  else if(k==='3B')bigFx('3루타!','TRIPLE',st3,'#7dffa8','#0f766e',{confetti:90});
+  else if(k==='2B')bigFx('2루타!','DOUBLE',st3,'#7dffa8','#1d4ed8',{confetti:60});
+  else if(k==='1B'||k==='IFH')bigFx(k==='IFH'?'내야안타!':'안타!','HIT',st3,'#ffffff','#c8102e');
+  else if(P.ct==='DIVE')bigFx('NICE PLAY','다이빙 캐치!',[],'#5ad1ff','#18284f');
+  else say(nm,NAMES[k][1],sub,ms);hud();toPhones({t:'res',k,txt:nm})}
 function fieldAct(f,k,t0=0){if(!f.R||!f.R.ex[k])return false;const A=f.R.ex[k];A.reset();A.time=t0;A.play();(f.R.running?f.R.run:f.R.idle).crossFadeTo(A,.15,false);f.R.running=false;return true}
 function place(f,P,mr,hx,hz){const c=pts2(P),g=f.g.position,d=V(c.x-g.x,0,c.z-g.z);if(d.lengthSq()<.01)d.set(c.x,0,c.z);d.normalize();const gr=Math.atan2(d.x,d.z);f.g.rotation.y=gr;f.R.m.rotation.y=mr;const v=V(hx,0,hz).applyAxisAngle(V(0,1,0),mr+gr);g.set(c.x-v.x,0,c.z-v.z)}
 const pts2=P=>P.pts[P.catchI].p;
