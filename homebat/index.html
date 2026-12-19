@@ -457,8 +457,9 @@ function posePitcher(now){
 }
 function poseBatter(now,dt){
   if(REAL){
-    if(swingT!==RL.lastSw&&now-swingT<.3){RL.lastSw=swingT;RL.back=false;RL.bHit.reset();RL.bHit.time=1.22;RL.bHit.setEffectiveWeight(1);RL.bHit.play();RL.bIdle.crossFadeTo(RL.bHit,.05,false)}
+    if(swingT!==RL.lastSw&&now-swingT<.3){RL.lastSw=swingT;RL.back=false;RL.bHit.reset();RL.bHit.time=1.0;RL.bHit.setEffectiveTimeScale(2.3);RL.bHit.setEffectiveWeight(1);RL.bHit.play();RL.bIdle.crossFadeTo(RL.bHit,.08,false)}
     if(!RL.back&&now-swingT>1.15){RL.back=true;RL.bIdle.reset().play();RL.bHit.crossFadeTo(RL.bIdle,.4,false)}
+    if(!RL.back&&RL.bHit.time>1.45)RL.bHit.setEffectiveTimeScale(1);
     RL.bat.update(dt);return}
   const s=(now-swingT)/.22;let yaw=Math.PI*1.02,tilt=1.15,twist=0;
   if(s>=0&&s<1){const e=sm(s);yaw=Math.PI*1.02+e*Math.PI*1.25;tilt=s<.45?lerp(1.15,.12,sm(s/.45)):lerp(.12,.9,sm((s-.45)/.55));twist=e*.9}
