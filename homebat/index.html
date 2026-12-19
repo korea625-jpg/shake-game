@@ -134,6 +134,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
     <button class="ghost" data-lv="2" aria-pressed="false">어려움</button>
   </div>
   <label class="ghost lag">폰 타이밍 보정 <input id="lag" type="range" min="-100" max="250" step="10" value="90"> <output id="lagV">+90ms</output></label>
+  <button class="ghost" id="bsz">공 크기: 보통</button>
   <button class="ghost" id="view">시점: 타자 (V)</button>
   <button class="ghost" id="snd" aria-pressed="true">소리 켜짐</button>
   <button class="ghost" id="vox" aria-pressed="true">해설 켜짐</button>
@@ -627,7 +628,7 @@ function stepPlay(dt,now){const P=play;if(P.rp!=null){stepReplay(P,dt,now);retur
     const k=Math.min(1,u),dd=P.from.distanceTo(P.throw.to);ball.position.lerpVectors(P.from,P.throw.to,k);ball.position.y+=4*(.3+dd*.035)*k*(1-k);if(u>=1&&!P.mittS){P.mittS=1;sfx.mitt()}}}
   if(P.throw&&P.throw.to===BASES[0]&&P.f!==fielders[0])moveTo(fielders[0],V(18.6,0,-18.8),dt);
   if(P.runEnd!=null)runBatter(P,dt);
-  ball.visible=true;ball.scale.setScalar(Math.max(2,cam.position.distanceTo(ball.position)/14));
+  ball.visible=true;ball.scale.setScalar(Math.max(2*BSZ[bsz].k,cam.position.distanceTo(ball.position)/14));
   {P.hist=P.hist||[];P.hist.unshift(ball.position.clone());if(P.hist.length>TRN)P.hist.pop();const a=trail.geometry.attributes.position.array;for(let k=0;k<TRN;k++){const q=P.hist[Math.min(k,P.hist.length-1)];a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z}trail.geometry.attributes.position.needsUpdate=true;const flying=!caught||(P.throw&&P.t>=P.catchT+.8&&P.t<P.catchT+.8+P.throw.T+.3);trail.visible=flying;if(!flying)P.hist.length=0}
   if(P.gi>=0&&i>=P.gi&&!P.thudS&&!caught&&P.res.k!=='HR'){P.thudS=1;sfx.thud()}
   if(P.wall>=0&&i>=P.wall&&!P.bangS){P.bangS=1;sfx.bang();roar(.3,1.5)}
@@ -687,7 +688,7 @@ function frame(){
   const now=performance.now()/1000,dt=Math.min(.05,now-lastT);lastT=now;
   posePitcher(now);poseBatter(now,dt);chant(now);crowdBounce(now);if(waiting){const l=Math.ceil(waitUntil-now);$('wait').textContent='투수가 공을 고르는 중… '+Math.max(0,l)+'초';if(now>waitUntil){toPitcher({t:'auto'});newPitch({auto:1})}}if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
   if(pitch&&!play){const t=now-pitch.t0;
-    if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.rotation.x-=dt*40;
+    if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.scale.setScalar(BSZ[bsz].k);ball.rotation.x-=dt*40;
       if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;BOARD.kmh=pitch.kmh;drawBoard();$('pi').style.opacity=1}
       if(t>=pitch.T+.07)arrive()}
     else if(pitch.done&&t<pitch.T+.6&&!flight){ball.position.copy(posAt(pitch,Math.min(t,pitch.T+.07)))}
@@ -733,6 +734,9 @@ $('start').onclick=()=>{try{audioInit();ac.resume();startCrowd()}catch(e){}cover
 $('swing').onclick=e=>{e.currentTarget.blur();doSwing()};
 cv.addEventListener('pointerdown',doSwing);
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&cover.hidden&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){e.preventDefault();doSwing()}});
+const BSZ=[{n:'보통',k:1},{n:'크게',k:1.8},{n:'아주 크게',k:2.6}];let bsz=0;try{bsz=Math.min(2,+localStorage.getItem('hb_bsz')||0)}catch(e){}
+function setBsz(i){bsz=i;try{localStorage.setItem('hb_bsz',i)}catch(e){}$('bsz').textContent='공 크기: '+BSZ[i].n}
+$('bsz').onclick=e=>{e.currentTarget.blur();setBsz((bsz+1)%BSZ.length)};setBsz(bsz);
 function setView(v){view=v;try{localStorage.setItem('hb_view',v)}catch(e){}CAM0.p.copy(VIEWS[v].p);CAM0.l.copy(VIEWS[v].l);camBack=1;$('view').textContent='시점: '+VIEWS[v].n+' (V)'}
 function nextView(){const ks=Object.keys(VIEWS);setView(ks[(ks.indexOf(view)+1)%ks.length])}
 $('view').onclick=e=>{e.currentTarget.blur();nextView()};addEventListener('keydown',e=>{if(e.code==='KeyV'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))nextView()});setView(view);
