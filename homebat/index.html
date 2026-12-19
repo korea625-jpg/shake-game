@@ -412,6 +412,7 @@ function resolve(P){const r=P.res,k=r.k,info='타구 '+r.ev+'km/h · 각도 '+r.
 function fieldAct(f,k,t0=0){if(!f.R||!f.R.ex[k])return false;const A=f.R.ex[k];A.reset();A.time=t0;A.play();(f.R.running?f.R.run:f.R.idle).crossFadeTo(A,.15,false);f.R.running=false;return true}
 function place(f,P,mr,hx,hz){const c=pts2(P),g=f.g.position,d=V(c.x-g.x,0,c.z-g.z);if(d.lengthSq()<.01)d.set(c.x,0,c.z);d.normalize();const gr=Math.atan2(d.x,d.z);f.g.rotation.y=gr;f.R.m.rotation.y=mr;const v=V(hx,0,hz).applyAxisAngle(V(0,1,0),mr+gr);g.set(c.x-v.x,0,c.z-v.z)}
 const pts2=P=>P.pts[P.catchI].p;
+const TRN=24,trail=new T3.Line(new T3.BufferGeometry().setAttribute('position',new T3.BufferAttribute(new Float32Array(TRN*3),3)),new T3.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));trail.frustumCulled=false;trail.visible=false;scene.add(trail);
 function resetField(){fielders.forEach(f=>{if(f.R){f.R.running=false;for(const k in f.R.ex)f.R.ex[k].stop();f.R.run.stop();f.R.idle.reset().play();f.R.m.rotation.x=0;f.R.m.rotation.y=0;f.R.m.position.y=0}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38})}
 function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pts.length-1,Math.floor(P.t*120));
   const tc=P.catchI>=0?pts[P.catchI].t:pts[Math.min(pts.length-1,P.evI)].t,left=tc-P.t;
@@ -429,16 +430,20 @@ function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pt
   const caught=P.catchI>=0&&i>=P.catchI;
   if(caught){const f=P.f;if(!P.gotIt){P.gotIt=1;sfx.mitt()}if(f.R){if(!f.R.lh)f.R.m.traverse(b=>{if(b.name==='mixamorigLeftHand')f.R.lh=b});f.R.lh.getWorldPosition(ball.position)}else{ball.position.set(f.g.position.x,1.35,f.g.position.z)}}
   else ball.position.copy(pts[i].p);
-  ball.visible=true;ball.scale.setScalar(Math.max(1,cam.position.distanceTo(ball.position)/22));
+  ball.visible=true;ball.scale.setScalar(Math.max(2,cam.position.distanceTo(ball.position)/14));
+  {const a=trail.geometry.attributes.position.array;for(let k=0;k<TRN;k++){const q=pts[Math.max(0,i-k*3)].p;a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z}trail.geometry.attributes.position.needsUpdate=true;trail.visible=!caught}
   if(!P.done&&i>=P.evI){P.done=true;resolve(P)}
   const bp=ball.position;
-  const fcam=P.f&&P.res.k!=='HR'&&P.res.k!=='FOUL'&&(left<1.9||P.t>tc);
+  const fcam=P.f&&P.res.k!=='HR'&&P.res.k!=='FOUL'&&(left<.95||P.t>tc);
   if(fcam){const fp=P.f.g.position,h=V(-fp.x,0,-fp.z).normalize(),sd=V(-h.z,0,h.x),dist=Math.max(6,Math.min(10,Math.hypot(fp.x,fp.z)*.25));
     const cp=fp.clone().addScaledVector(h,dist).addScaledVector(sd,2.6).add(V(0,2.3,0));cam.position.lerp(cp,Math.min(1,dt*(P.camIn?3:1.8)));P.camIn=1;
     look.lerp(fp.clone().add(V(0,1,0)).lerp(bp,.22),Math.min(1,dt*4))}
-  else{const far=Math.min(1,Math.hypot(bp.x,bp.z)/70);look.lerp(bp,Math.min(1,dt*3.2));const ct=V(.7,5.5,9.5).lerp(V(bp.x*.55,bp.y*.5+14,bp.z*.55+28),far*.55);cam.position.lerp(ct,Math.min(1,dt*1.6))}
+  else{const j=Math.min(pts.length-1,i+6),dv=pts[j].p.clone().sub(pts[i].p);dv.y=0;
+    if(dv.lengthSq()>1e-4)P.dir=(P.dir||dv.clone().normalize()).lerp(dv.normalize(),Math.min(1,dt*3)).normalize();const dir=P.dir||V(0,0,-1);
+    const back=P.t<.25?4:7.5,ct=bp.clone().addScaledVector(dir,-back).add(V(0,Math.max(1.6,bp.y*.35+1.8),0));
+    cam.position.lerp(ct,Math.min(1,dt*(P.t<.4?2.5:4.5)));look.lerp(bp.clone().addScaledVector(dir,6),Math.min(1,dt*6))}
   const endT=Math.max(pts[Math.min(pts.length-1,P.evI)].t+2.4,P.catchI>=0?pts[P.catchI].t+2.2:0);
-  if(P.t>endT&&P.done){play=null;ball.visible=false;ball.scale.setScalar(1);camBack=1;resetField();next(1200)}}
+  if(P.t>endT&&P.done){play=null;ball.visible=false;trail.visible=false;ball.scale.setScalar(1);camBack=1;resetField();next(1200)}}
 function arrive(){pitch.done=true;sfx.mitt();
   if(pitch.whiff){next(1700);return}
   if(pitch.inZone){st.s++;sfx.ump();if(st.s>=3){say('루킹 삼진','#ff8080');addOut()}else say('스트라이크','#ff8080')}
