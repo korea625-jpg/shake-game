@@ -62,7 +62,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 #link b{display:block;font-size:1.15em}#link span{display:block;color:#cdd8e4}#lkCnt{color:#3ddc84!important;font-weight:700}
 #qr,#qr2{background:#fff;padding:5px;border-radius:6px;line-height:0}#qr svg,#qr2 svg{width:clamp(58px,8vw,110px);height:auto;display:block}.qb{text-align:center}.qb b{font-size:.9em;margin-top:3px}
 #wait{left:50%;top:40%;transform:translateX(-50%);background:rgba(8,14,26,.88);padding:.5em 1.1em;border-radius:12px;font-size:clamp(14px,2vw,26px);display:none}#wait.on{display:block}
-#link.small #qr{display:none}
+#link.small .qb{display:none}#link.small{cursor:pointer;padding:8px 14px}#link.small #lkMsg{display:none}
 #lt{left:2%;bottom:16%;display:flex;align-items:stretch;background:rgba(8,14,26,.92);border-radius:10px;overflow:hidden;font-size:clamp(12px,1.6vw,22px);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #lt.on{transform:none}#lt .no{background:#c8102e;display:flex;align-items:center;padding:0 .7em;font-family:'Black Han Sans';font-weight:400;font-size:1.6em}#lt div{padding:.45em .9em}#lt b{display:block;font-size:1.25em}#lt span{color:#cdd8e4;font-weight:400}
 #rp{left:2%;top:18%;background:#c8102e;padding:.3em .8em;border-radius:6px;font-family:'Black Han Sans';font-weight:400;letter-spacing:.08em;font-size:clamp(14px,2vw,26px);opacity:0;transition:opacity .3s}#rp.on{opacity:1;animation:blink 1s infinite}@keyframes blink{50%{opacity:.55}}
@@ -715,7 +715,8 @@ const conns=new Set();let lagMs=90,pConn=null;const twoP=()=>!!pConn;
 function toPitcher(m){if(pConn)try{pConn.send(m)}catch(e){}}
 function toPhones(m){for(const c of conns){try{c.send(m)}catch(e){}}}
 function phoneSwing(p){const pw=Math.max(.55,Math.min(1.35,+p||1));setTimeout(()=>{swingT=-9;doSwing(pw)},Math.max(0,lagMs))}
-function linkCount(){const nb=[...conns].filter(c=>c!==pConn).length;$('lkCnt').textContent=(nb?'타자 폰 '+nb+'대':'')+(pConn?' · 투수 폰 연결':'');if(conns.size)$('lkMsg').textContent=pConn?'2인 대결 모드':'휘두르면 스윙합니다';hud()}
+let qrOpen=false;
+function linkCount(){const nb=[...conns].filter(c=>c!==pConn).length;$('link').classList.toggle('small',nb>0&&!qrOpen);if(nb>0&&!qrOpen)$('lkCnt').title='Q 키나 여기를 눌러 QR 다시 보기';$('lkCnt').textContent=(nb?'타자 폰 '+nb+'대':'')+(pConn?' · 투수 폰 연결':'');if(conns.size)$('lkMsg').textContent=pConn?'2인 대결 모드':'휘두르면 스윙합니다';if(nb>0&&!qrOpen)$('lkCnt').textContent+=' · QR 보기(Q)';hud()}
 function startPeer(){
   if(!window.Peer){$('lkMsg').textContent='연결 기능을 불러오지 못했습니다';return}
   const id='hbat-'+Math.random().toString(36).slice(2,8);
@@ -727,6 +728,7 @@ function startPeer(){
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{$('lkMsg').textContent='연결 오류: 새로고침해 주세요'});
 }
+$('link').onclick=()=>{qrOpen=!qrOpen;linkCount()};addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){qrOpen=!qrOpen;linkCount()}});
 $('lag').oninput=e=>{lagMs=+e.target.value;$('lagV').textContent=(lagMs>0?'+':'')+lagMs+'ms'};
 startPeer();
 
