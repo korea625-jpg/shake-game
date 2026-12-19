@@ -134,6 +134,7 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
     <button class="ghost" data-lv="2" aria-pressed="false">어려움</button>
   </div>
   <label class="ghost lag">폰 타이밍 보정 <input id="lag" type="range" min="-100" max="250" step="10" value="90"> <output id="lagV">+90ms</output></label>
+  <button class="ghost" id="view">시점: 타자 (V)</button>
   <button class="ghost" id="snd" aria-pressed="true">소리 켜짐</button>
   <button class="ghost" id="vox" aria-pressed="true">해설 켜짐</button>
   <button class="ghost" id="fs">전체화면</button>
@@ -207,7 +208,9 @@ R.outputColorSpace=T3.SRGBColorSpace;
 const scene=new T3.Scene();
 scene.fog=new T3.Fog(0x14223a,140,420);
 const cam=new T3.PerspectiveCamera(34,16/9,.05,900);
-const CAM0={p:V(.95,2.05,5.6),l:V(-.25,.8,-18)};if(new URLSearchParams(location.search).has('cb')){CAM0.p.set(-2.6,1.5,.4);CAM0.l.set(-.98,1.3,.1)}
+const VIEWS={bat:{n:'타자',p:V(-.62,1.58,.3),l:V(.02,1.15,-18)},third:{n:'3인칭',p:V(.95,2.05,5.6),l:V(-.25,.8,-18)},tv:{n:'중계',p:V(2.2,10.5,-68),l:V(-.2,1.2,0),fov:11}};
+let view='bat';try{const v=localStorage.getItem('hb_view');if(VIEWS[v])view=v}catch(e){}
+const CAM0={p:VIEWS[view].p.clone(),l:VIEWS[view].l.clone()};if(new URLSearchParams(location.search).has('cb')){CAM0.p.set(-2.6,1.5,.4);CAM0.l.set(-.98,1.3,.1)}
 cam.position.copy(CAM0.p);const look=CAM0.l.clone();cam.lookAt(look);
 
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();if(rep){t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
@@ -320,6 +323,10 @@ const STEPS=14,R0=104,DEP=3.3,RISE=1.9,A0=TH0-.08,AL=THL+.16;const crowdI=[];
  im.frustumCulled=false;scene.add(im);crowdI.push({im,spots});
  // 백스크린(가운데 검은 벽)
  const be=new T3.Mesh(new T3.CylinderGeometry(R0+2,R0+2,12,24,1,true,Math.PI-.11,.22),mat(0x123524,{side:T3.DoubleSide}));be.position.y=9;scene.add(be)}
+// 홈플레이트 뒤 백스톱과 관중석
+{const bs=new T3.Mesh(new T3.CylinderGeometry(19,19,3.2,48,1,true,-1.0,2.0),mat(0x123524,{side:T3.DoubleSide}));bs.position.y=1.6;scene.add(bs);
+ const net=new T3.Mesh(new T3.CylinderGeometry(19,19,9,48,1,true,-1.0,2.0),new T3.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.18,side:T3.DoubleSide,wireframe:true}));net.position.y=7.7;scene.add(net);
+ const bst=new T3.Mesh(new T3.CylinderGeometry(52,20,22,64,1,true,-1.25,2.5),new T3.MeshBasicMaterial({map:crowd,side:T3.DoubleSide,color:0xb4bccb}));bst.position.y=3.2+11;scene.add(bst)}
 // 파울폴
 for(const sx of[-1,1]){const p=new T3.Mesh(new T3.CylinderGeometry(.18,.22,22,12),mat(0xffd400,{emissive:0x332a00}));p.position.set(sx*70.9,11,-70.9);scene.add(p);
   const sc=new T3.Mesh(new T3.PlaneGeometry(1.2,16),new T3.MeshStandardMaterial({color:0xffd400,transparent:true,opacity:.55,side:T3.DoubleSide}));sc.position.set(sx*70.9+sx*.7,14,-70.9-.7);sc.rotation.y=sx*Math.PI/4;scene.add(sc)}
@@ -686,8 +693,10 @@ function frame(){
     else if(pitch.done&&t<pitch.T+.6&&!flight){ball.position.copy(posAt(pitch,Math.min(t,pitch.T+.07)))}
     else if(t<0)ball.visible=false}
   if(play)stepPlay(dt,now);
-  if(!play&&now<introUntil){cam.position.lerp(V(.75,1.62,.9),Math.min(1,dt*2.5));look.lerp(V(-.98,1.45,.1),Math.min(1,dt*3));camBack=1}
+  bat.g.visible=view!=='bat'||!!play;
+  if(!play&&now<introUntil&&view==='third'){cam.position.lerp(V(.75,1.62,.9),Math.min(1,dt*2.5));look.lerp(V(-.98,1.45,.1),Math.min(1,dt*3));camBack=1}
   else if(camBack){look.lerp(CAM0.l,Math.min(1,dt*3));cam.position.lerp(CAM0.p,Math.min(1,dt*3));if(cam.position.distanceTo(CAM0.p)<.01){camBack=0;look.copy(CAM0.l);cam.position.copy(CAM0.p)}}
+  {const tf=(!play&&VIEWS[view].fov&&!camBack)||(!play&&VIEWS[view].fov&&cam.position.distanceTo(CAM0.p)<3)?VIEWS[view].fov*(cv.clientWidth/cv.clientHeight<1.5?1.6:1):baseFov();if(Math.abs(cam.fov-tf)>.05){cam.fov+=(tf-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}}
   cam.lookAt(look);comp.render();requestAnimationFrame(frame);
 }
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));
@@ -695,6 +704,7 @@ const bloom=new UnrealBloomPass(new T3.Vector2(512,288),.5,.55,1.35);comp.addPas
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=vUv-.5;float v=1.-dot(d,d)*.85;c.rgb*=v;c.rgb=mix(vec3(dot(c.rgb,vec3(.299,.587,.114))),c.rgb,1.12);c.rgb*=vec3(1.03,1.0,.97);gl_FragColor=c;}'});comp.addPass(grade);
 comp.addPass(new OutputPass());
+function baseFov(){const w=cv.clientWidth,h=cv.clientHeight;return w/h<1.5?60:42}
 function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setSize(w,h,false);comp.setPixelRatio(R.getPixelRatio());comp.setSize(w,h);bloom.resolution.set(w/2,h/2);cam.aspect=w/h;cam.fov=w/h<1.5?60:42;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(cv);
 
@@ -723,6 +733,9 @@ $('start').onclick=()=>{try{audioInit();ac.resume();startCrowd()}catch(e){}cover
 $('swing').onclick=e=>{e.currentTarget.blur();doSwing()};
 cv.addEventListener('pointerdown',doSwing);
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&cover.hidden&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){e.preventDefault();doSwing()}});
+function setView(v){view=v;try{localStorage.setItem('hb_view',v)}catch(e){}CAM0.p.copy(VIEWS[v].p);CAM0.l.copy(VIEWS[v].l);camBack=1;$('view').textContent='시점: '+VIEWS[v].n+' (V)'}
+function nextView(){const ks=Object.keys(VIEWS);setView(ks[(ks.indexOf(view)+1)%ks.length])}
+$('view').onclick=e=>{e.currentTarget.blur();nextView()};addEventListener('keydown',e=>{if(e.code==='KeyV'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))nextView()});setView(view);
 $('snd').onclick=e=>{SND.on=!SND.on;e.currentTarget.textContent=SND.on?'소리 켜짐':'소리 꺼짐';e.currentTarget.setAttribute('aria-pressed',SND.on);if(master)master.gain.value=SND.on?.9:0;if(!SND.on&&window.speechSynthesis)speechSynthesis.cancel()};
 $('vox').onclick=e=>{SND.voice=!SND.voice;e.currentTarget.textContent=SND.voice?'해설 켜짐':'해설 꺼짐';e.currentTarget.setAttribute('aria-pressed',SND.voice);if(!SND.voice&&window.speechSynthesis)speechSynthesis.cancel()};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await stage.requestFullscreen()}catch(e){}};
