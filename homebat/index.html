@@ -249,8 +249,39 @@ const crowd=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#161b26';g.fillRect(0,0,w,h
   const cs=['#b9b2a6','#8e2a35','#33508f','#b59a2c','#c9c9c9','#3a3d44','#9a6a3a','#3f7a52','#a4607e','#6b7686'];
   for(let y=0;y<h;y+=7){g.fillStyle='#202634';g.fillRect(0,y+5,w,2);for(let x=Math.random()*3;x<w;x+=5+Math.random()*2){if(x%64<6)continue;if(Math.random()<.85){g.fillStyle=cs[(Math.random()*cs.length)|0];g.fillRect(x,y+1.5,4,4);g.fillStyle='#c9a184';g.fillRect(x+1,y,2,2)}}}
   g.fillStyle='#4a5160';for(let x=0;x<w;x+=64)g.fillRect(x,0,5,h)},[14,3]);
-const stands=new T3.Mesh(new T3.CylinderGeometry(150,103,26,128,1,true,TH0-.1,THL+.2),new T3.MeshBasicMaterial({map:crowd,side:T3.DoubleSide,color:0xb4bccb}));stands.position.y=3.3+13;scene.add(stands);
-const roof=new T3.Mesh(new T3.CylinderGeometry(154,150,2,128,1,true,TH0-.1,THL+.2),new T3.MeshBasicMaterial({color:0x2a3346,side:T3.DoubleSide}));roof.position.y=30.3;scene.add(roof);
+// 계단식 관중석 + 입체 관중
+const STEPS=14,R0=104,DEP=3.3,RISE=1.9,A0=TH0-.08,AL=THL+.16;const crowdI=[];
+{const conc=mat(0x5a606b,{roughness:.9}),seatM=mat(0x1f4fa0,{roughness:.6});
+ for(let k=0;k<STEPS;k++){const r=R0+k*DEP,y=3.4+k*RISE;
+  const tread=new T3.Mesh(new T3.RingGeometry(r,r+DEP,96,1,A0,AL),conc);tread.rotation.x=-Math.PI/2;tread.rotation.z=Math.PI/2;tread.position.y=y;tread.receiveShadow=true;scene.add(tread);
+  const rise=new T3.Mesh(new T3.CylinderGeometry(r,r,RISE,96,1,true,A0,AL),seatM);rise.position.y=y-RISE/2;scene.add(rise)}
+ const back=new T3.Mesh(new T3.CylinderGeometry(R0+STEPS*DEP,R0+STEPS*DEP,10,96,1,true,A0,AL),mat(0x2a3346,{side:T3.DoubleSide}));back.position.y=3.4+STEPS*RISE+3;scene.add(back);
+ const rail=new T3.Mesh(new T3.CylinderGeometry(R0-.1,R0-.1,.9,96,1,true,A0,AL),mat(0x9aa3b0,{side:T3.DoubleSide,metalness:.6,roughness:.3}));rail.position.y=3.4+.45;scene.add(rail);
+ // 관중
+ const body=new T3.BoxGeometry(.46,.62,.34);body.translate(0,.31,0);const head=new T3.SphereGeometry(.13,8,6);head.translate(0,.76,0);
+ const pg=(()=>{const g1=body.toNonIndexed(),g2=head.toNonIndexed(),n1=g1.attributes.position.count,n2=g2.attributes.position.count,P=new Float32Array((n1+n2)*3),C=new Float32Array((n1+n2)*3),N=new Float32Array((n1+n2)*3);
+   P.set(g1.attributes.position.array,0);P.set(g2.attributes.position.array,n1*3);N.set(g1.attributes.normal.array,0);N.set(g2.attributes.normal.array,n1*3);for(let i=0;i<n1;i++)C.set([1,1,1],i*3);for(let i=n1;i<n1+n2;i++)C.set([.86,.68,.55],i*3);
+   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(P,3));g.setAttribute('normal',new T3.BufferAttribute(N,3));g.setAttribute('color',new T3.BufferAttribute(C,3));return g})();
+ const spots=[];for(let k=0;k<STEPS;k++){const r=R0+k*DEP+1.2,y=3.4+k*RISE,step=.72/r;for(let a=A0+.02;a<A0+AL-.02;a+=step*(1+Math.random()*.35)){if(Math.abs(a-Math.PI)<.11)continue;if(((a-A0)/AL*40|0)%8===0)continue;if(Math.random()<.12)continue;spots.push([a,r,y])}}
+ const im=new T3.InstancedMesh(pg,new T3.MeshLambertMaterial({vertexColors:true}),spots.length);const M=new T3.Matrix4(),q=new T3.Quaternion(),cc=new T3.Color();
+ const shirts=[0xc8102e,0xffffff,0x1d4ed8,0xffd400,0x222222,0xe5e7eb,0xc8102e,0xc8102e,0x0f766e,0xf472b6,0x9ca3af];
+ spots.forEach(([a,r,y],i)=>{const x=r*Math.sin(a),z=r*Math.cos(a);q.setFromAxisAngle(V(0,1,0),Math.atan2(-x,-z));const sc=.9+Math.random()*.2;M.compose(V(x,y,z),q,V(sc,sc,sc));im.setMatrixAt(i,M);im.setColorAt(i,cc.setHex(shirts[(Math.random()*shirts.length)|0]))});
+ im.frustumCulled=false;scene.add(im);crowdI.push({im,spots});
+ // 백스크린(가운데 검은 벽)
+ const be=new T3.Mesh(new T3.CylinderGeometry(R0+2,R0+2,12,24,1,true,Math.PI-.11,.22),mat(0x123524,{side:T3.DoubleSide}));be.position.y=9;scene.add(be)}
+// 파울폴
+for(const sx of[-1,1]){const p=new T3.Mesh(new T3.CylinderGeometry(.18,.22,22,12),mat(0xffd400,{emissive:0x332a00}));p.position.set(sx*70.9,11,-70.9);scene.add(p);
+  const sc=new T3.Mesh(new T3.PlaneGeometry(1.2,16),new T3.MeshStandardMaterial({color:0xffd400,transparent:true,opacity:.55,side:T3.DoubleSide}));sc.position.set(sx*70.9+sx*.7,14,-70.9-.7);sc.rotation.y=sx*Math.PI/4;scene.add(sc)}
+// 덕아웃
+for(const sx of[-1,1]){const g=new T3.Group(),dk=mat(0x1b2230),wl=mat(0x2b3445),rf=mat(0x1f4fa0,{roughness:.5});
+  const back=new T3.Mesh(new T3.BoxGeometry(16,2.6,.4),wl);back.position.set(0,.6,-1.6);g.add(back);
+  const roofD=new T3.Mesh(new T3.BoxGeometry(16.4,.3,3.6),rf);roofD.position.set(0,2.05,0);roofD.castShadow=true;g.add(roofD);
+  for(const ex of[-8,8]){const w=new T3.Mesh(new T3.BoxGeometry(.3,2.6,3.4),wl);w.position.set(ex,.6,0);g.add(w)}
+  const floor=new T3.Mesh(new T3.BoxGeometry(16,.2,3.4),dk);floor.position.set(0,-.65,0);g.add(floor);
+  const bench=new T3.Mesh(new T3.BoxGeometry(14,.45,.6),mat(0x4b5563));bench.position.set(0,-.3,-1.1);g.add(bench);
+  const railD=new T3.Mesh(new T3.BoxGeometry(16,.08,.08),mat(0xcbd5e1,{metalness:.7,roughness:.3}));railD.position.set(0,.55,1.6);g.add(railD);
+  for(let k=0;k<6;k++){const pl2=new T3.Mesh(new T3.CapsuleGeometry(.2,.5,4,8),mat(sx<0?0xf2f2f2:0x18284f));pl2.position.set(-6+k*2.3+Math.random(),.05,-1.05);g.add(pl2);const hd=new T3.Mesh(new T3.SphereGeometry(.13,10,8),mat(sx<0?0xc8102e:0x18284f));hd.position.set(pl2.position.x,.55,-1.05);g.add(hd)}
+  const d=V(sx,0,-1).normalize(),nrm=V(sx,0,1).normalize(),c=d.clone().multiplyScalar(14).addScaledVector(nrm,13);g.position.set(c.x,0,c.z);g.rotation.y=Math.atan2(-nrm.x,-nrm.z);scene.add(g)}
 
 // 전광판
 const sbC=document.createElement('canvas');sbC.width=1024;sbC.height=400;const sbT=new T3.CanvasTexture(sbC);sbT.colorSpace=T3.SRGBColorSpace;
@@ -360,7 +391,8 @@ function drawBoard(){const g=sbC.getContext('2d');g.fillStyle='#05070c';g.fillRe
   g.font='bold 64px sans-serif';g.textBaseline='middle';g.fillStyle='#ffd400';g.fillText(st.inn+'회',50,80);g.fillStyle='#fff';g.textAlign='right';g.fillText('우리팀  '+st.runs,974,80);g.textAlign='left';
   g.font='bold 54px sans-serif';const row=(l,n,c,y)=>{g.fillStyle='#fff';g.fillText(l,50,y);for(let i=0;i<n[1];i++){g.fillStyle=i<n[0]?c:'#222a36';g.beginPath();g.arc(150+i*70,y,24,0,7);g.fill()}};
   row('B',[st.b,3],'#3ddc84',190);row('S',[st.s,2],'#ffd400',270);row('O',[st.outs,2],'#ff4d4d',350);
-  g.fillStyle='#9fb3c8';g.textAlign='right';g.fillText('안타 '+st.hits,974,190);g.fillText('홈런 '+st.hr,974,270);g.textAlign='left';sbT.needsUpdate=true}
+  g.fillStyle='#9fb3c8';g.textAlign='right';g.fillText('안타 '+st.hits,974,190);g.fillText('홈런 '+st.hr,974,270);if(BOARD.kmh){g.fillStyle='#ffd400';g.fillText(BOARD.kmh+' km/h',974,350)}g.textAlign='left';sbT.needsUpdate=true}
+const BOARD={kmh:0};
 function hud(){$('sRuns').textContent=st.runs;$('sInn').textContent=st.inn+'회';
   for(const [k,n] of[['b',st.b],['s',st.s],['o',st.outs]])document.querySelectorAll('#sb .'+k+' i').forEach((e,i)=>e.classList.toggle('on',i<n));
   st.bases.forEach((v,i)=>$('b'+(i+1)).setAttribute('fill',v?'#ffd400':'none'));drawBoard();save()}
@@ -537,7 +569,7 @@ function frame(){
   posePitcher(now);poseBatter(now,dt);if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
   if(pitch&&!play){const t=now-pitch.t0;
     if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.rotation.x-=dt*40;
-      if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;$('pi').style.opacity=1}
+      if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;BOARD.kmh=pitch.kmh;drawBoard();$('pi').style.opacity=1}
       if(t>=pitch.T+.07)arrive()}
     else if(pitch.done&&t<pitch.T+.6&&!flight){ball.position.copy(posAt(pitch,Math.min(t,pitch.T+.07)))}
     else if(t<0)ball.visible=false}
