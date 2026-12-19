@@ -152,6 +152,11 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
 import * as T3 from 'three';
 import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
 import * as SU from './lib/jsm/utils/SkeletonUtils.js';
+import {EffectComposer} from './lib/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from './lib/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from './lib/jsm/postprocessing/UnrealBloomPass.js';
+import {ShaderPass} from './lib/jsm/postprocessing/ShaderPass.js';
+import {OutputPass} from './lib/jsm/postprocessing/OutputPass.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),stage=$('stage'),cover=$('cover');
@@ -178,8 +183,12 @@ const mat=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness
 scene.add(new T3.Mesh(new T3.SphereGeometry(600,32,16),new T3.MeshBasicMaterial({side:T3.BackSide,fog:false,map:canvasTex(16,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#02040c');gr.addColorStop(.38,'#0a1630');gr.addColorStop(.49,'#26406a');gr.addColorStop(.5,'#14223a');gr.addColorStop(1,'#0a1220');g.fillStyle=gr;g.fillRect(0,0,w,h)})})));
 
 // 조명
-scene.add(new T3.HemisphereLight(0xaac4ff,0x1e3a1a,.75));
-const sun=new T3.DirectionalLight(0xfff4e0,2.3);sun.position.set(18,45,14);sun.target.position.set(0,0,-9);
+scene.add(new T3.HemisphereLight(0xb8ccff,0x2a4a22,.55));
+{const es=new T3.Scene();const sk=document.createElement('canvas');sk.width=16;sk.height=256;const g=sk.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0a1428');gr.addColorStop(.45,'#2c4a7a');gr.addColorStop(.52,'#3a5a3a');gr.addColorStop(1,'#1d3a1a');g.fillStyle=gr;g.fillRect(0,0,16,256);
+ const st=new T3.CanvasTexture(sk);st.colorSpace=T3.SRGBColorSpace;es.add(new T3.Mesh(new T3.SphereGeometry(50,32,16),new T3.MeshBasicMaterial({map:st,side:T3.BackSide})));
+ for(const a of[-1.05,-.42,.42,1.05,2.6,-2.6]){const p=new T3.Mesh(new T3.PlaneGeometry(9,4),new T3.MeshBasicMaterial({color:new T3.Color(14,13,11),side:T3.DoubleSide}));p.position.set(Math.sin(a)*40,22,-Math.cos(a)*40);p.lookAt(0,0,0);es.add(p)}
+ const pm=new T3.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+const sun=new T3.DirectionalLight(0xfff1dc,2.6);sun.position.set(18,45,14);sun.target.position.set(0,0,-9);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:16,bottom:-16,near:10,far:110});sun.shadow.bias=-.0004;
 scene.add(sun,sun.target);
 const fill=new T3.DirectionalLight(0xc8d8ff,.6);fill.position.set(-25,30,-40);scene.add(fill);
@@ -209,7 +218,11 @@ const ground=canvasTex(2048,Math.round(GD*S),(g,w,h)=>{
   // 흙·잔디 질감
   speckle(g,w,h,90000,['rgba(0,0,0,.06)','rgba(255,255,255,.04)','rgba(0,40,0,.07)'],2.5);
 });
-const gm=new T3.Mesh(new T3.PlaneGeometry(GW,GD),mat(0xffffff,{map:ground,roughness:.95}));
+const detN=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');const h=new Float32Array(N*N);
+  for(let k=0;k<9000;k++){const x=Math.random()*N,y=Math.random()*N,l=2+Math.random()*5,a=-1.4+Math.random()*.4,v=Math.random();for(let t=0;t<l;t++){const px=((x+Math.cos(a)*t)%N+N)%N|0,py=((y+Math.sin(a)*t)%N+N)%N|0;h[py*N+px]+=v*(1-t/l)}}
+  const im=g.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const H=(i,j)=>h[((j+N)%N)*N+((i+N)%N)];const dx=H(x+1,y)-H(x-1,y),dy=H(x,y+1)-H(x,y-1);const nx=-dx*.9,ny=-dy*.9,nz=1,L=Math.hypot(nx,ny,nz),o=(y*N+x)*4;im.data[o]=(nx/L*.5+.5)*255;im.data[o+1]=(ny/L*.5+.5)*255;im.data[o+2]=(nz/L*.5+.5)*255;im.data[o+3]=255}
+  g.putImageData(im,0,0);const t=new T3.CanvasTexture(c);t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(GW/1.6,GD/1.6);t.anisotropy=R.capabilities.getMaxAnisotropy();return t})();
+const gm=new T3.Mesh(new T3.PlaneGeometry(GW,GD),mat(0xffffff,{map:ground,roughness:.92,normalMap:detN,normalScale:new T3.Vector2(.55,.55),envMapIntensity:.35}));
 gm.rotation.x=-Math.PI/2;gm.position.set(0,0,GZ0+GD/2);gm.receiveShadow=true;scene.add(gm);
 
 // 마운드, 플레이트, 베이스, 타석 라인
@@ -248,7 +261,7 @@ const leg=new T3.Mesh(new T3.BoxGeometry(2,14,2),mat(0x10141c));leg.position.set
 // 조명탑
 const glowT=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,240,1)');r.addColorStop(.2,'rgba(255,250,220,.55)');r.addColorStop(1,'rgba(255,250,220,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 for(const a of[-1.05,-.42,.42,1.05]){const x=Math.sin(a)*172,z=-Math.cos(a)*172;const pole=new T3.Mesh(new T3.CylinderGeometry(.8,1.2,62,8),mat(0x2b3240));pole.position.set(x,31,z);scene.add(pole);
-  const pan=new T3.Mesh(new T3.BoxGeometry(16,8,1),new T3.MeshBasicMaterial({color:0xfffbe8,fog:false}));pan.position.set(x,64,z);pan.lookAt(0,0,0);scene.add(pan);
+  const pan=new T3.Mesh(new T3.BoxGeometry(16,8,1),new T3.MeshBasicMaterial({color:new T3.Color(9,8.6,7.6),fog:false}));pan.position.set(x,64,z);pan.lookAt(0,0,0);scene.add(pan);
   const sp=new T3.Sprite(new T3.SpriteMaterial({map:glowT,blending:T3.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(70,70,1);sp.position.set(x*.98,64,z*.98);scene.add(sp)}
 
 // 사람 모형
@@ -290,18 +303,32 @@ const BAT_ROT=new URLSearchParams(location.search).get('br')||'0,0,0',BAT_Y=+(ne
 async function loadReal(){
   try{const [pl,bt,cp,ci,cb,cc,cr,ch]=await Promise.all(['player','batter','pitch','idle_a','idle_b','catcher','run','hit'].map(n=>ldg('models/'+n+'.glb')));
     const clip=g=>g.animations[0];
-    const pm=SU.clone(pl.scene);realize(pit,pm);const pmx=new T3.AnimationMixer(pm),pa=pmx.clipAction(clip(cp));pa.play();RL.pit={mx:pmx,dur:clip(cp).duration};
+    recolor(pl.scene,(r,g,b,o)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b),L=(r+g+b)/3;
+      if(r>90&&r>g*1.6&&r>b*1.5){const k=mx/200;o[0]=18*k+6;o[1]=36*k+8;o[2]=110*k+16;return true}
+      if(b>=r&&b>=g*.92&&mx-mn>18&&L>40){const k=Math.min(1.15,L/120);o[0]=o[1]=228*k;o[2]=222*k;return true}return false});
+    recolor(bt.scene,(r,g,b,o)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b),L=(r+g+b)/3;if(mx-mn<22&&L>70){const k=L/170;o[0]=Math.min(255,236*k);o[1]=Math.min(255,236*k);o[2]=Math.min(255,240*k);return true}return false});
+    const pm=SU.clone(pl.scene);realize(pit,pm);gear(pm,'cap',0x18284f);const pmx=new T3.AnimationMixer(pm),pa=pmx.clipAction(clip(cp));pa.play();RL.pit={mx:pmx,dur:clip(cp).duration};
     let hand;pm.traverse(b=>{if(b.name==='mixamorigRightHand')hand=b});pit.g.position.z=-18.75;pmx.setTime(REL_T);pit.g.updateMatrixWorld(true);RL.rel=hand.getWorldPosition(new T3.Vector3());pmx.setTime(0);
     const opt=await Promise.allSettled(['dive','ground'].map(n=>ldg('models/'+n+'.glb')));const OC={};['dive','ground'].forEach((n,i)=>{if(opt[i].status==='fulfilled')OC[n]=opt[i].value.animations[0]});
-    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false,m,ex:{}};f.R.thr=mx.clipAction(clip(cp));f.R.thr.setLoop(T3.LoopOnce);f.R.thr.clampWhenFinished=true;for(const k in OC){const a=mx.clipAction(OC[k]);a.setLoop(T3.LoopOnce);a.clampWhenFinished=true;f.R.ex[k]=a}});
-    const cm=SU.clone(pl.scene);cm.position.set(0,0,1.45);cm.rotation.y=Math.PI;cm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});scene.add(cm);const cmx=new T3.AnimationMixer(cm);cmx.clipAction(clip(cc)).play();RL.cat=cmx;
-    const bm=bt.scene;realize(bat,bm);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);RL.bIdle=bmx.clipAction(ren7(clip(ci)));RL.bIdle.play();RL.bHit=bmx.clipAction(ren7(clip(ch)));RL.bRun=bmx.clipAction(ren7(clip(cr)));RL.bm=bm;RL.running=0;RL.bHit.setLoop(T3.LoopOnce);RL.bHit.clampWhenFinished=true;RL.bat=bmx;RL.lastSw=-9;RL.back=true;
+    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);gear(m,'cap',0x18284f);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false,m,ex:{}};f.R.thr=mx.clipAction(clip(cp));f.R.thr.setLoop(T3.LoopOnce);f.R.thr.clampWhenFinished=true;for(const k in OC){const a=mx.clipAction(OC[k]);a.setLoop(T3.LoopOnce);a.clampWhenFinished=true;f.R.ex[k]=a}});
+    const cm=SU.clone(pl.scene);gear(cm,'helmet',0x18284f);cm.position.set(0,0,1.45);cm.rotation.y=Math.PI;cm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});scene.add(cm);const cmx=new T3.AnimationMixer(cm);cmx.clipAction(clip(cc)).play();RL.cat=cmx;
+    const bm=bt.scene;realize(bat,bm);gear(bm,'helmet',0xc8102e);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);RL.bIdle=bmx.clipAction(ren7(clip(ci)));RL.bIdle.play();RL.bHit=bmx.clipAction(ren7(clip(ch)));RL.bRun=bmx.clipAction(ren7(clip(cr)));RL.bm=bm;RL.running=0;RL.bHit.setLoop(T3.LoopOnce);RL.bHit.clampWhenFinished=true;RL.bat=bmx;RL.lastSw=-9;RL.back=true;
     bm.traverse(b=>{if(b.name==='mixamorig7Spine')RL.spine=b;if(b.name==='mixamorig7Spine1')RL.spine1=b;if(b.name==='mixamorig7RightHand')RL.rh=b});
     const g2=new T3.CylinderGeometry(.034,.013,.86,14);g2.translate(0,.36,0);const rb=new T3.Mesh(g2,batM.material);rb.castShadow=true;RL.rh.add(rb);
     bm.updateMatrixWorld(true);const ws=RL.rh.getWorldScale(new T3.Vector3()).x;rb.scale.setScalar(1/ws);rb.rotation.set(...BAT_ROT.split(',').map(Number));RL.rb=rb;
     REAL=true;
   }catch(e){console.warn('실사 캐릭터를 불러오지 못해 기본 모형으로 진행합니다',e)}
 }
+function recolor(root,fn){const done=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){const t=m.map;if(!t||done.has(t)||!t.image)continue;done.add(t);
+  const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data,o2=[0,0,0];
+  for(let i=0;i<a.length;i+=4){if(fn(a[i],a[i+1],a[i+2],o2)){a[i]=o2[0];a[i+1]=o2[1];a[i+2]=o2[2]}}g.putImageData(d,0,0);const nt=new T3.CanvasTexture(c);nt.flipY=t.flipY;nt.colorSpace=t.colorSpace;nt.wrapS=t.wrapS;nt.wrapT=t.wrapT;nt.anisotropy=8;m.map=nt;m.needsUpdate=true}})}
+function gear(m,kind,col){let head,lh;m.traverse(b=>{if(/Head$/.test(b.name)&&!head)head=b;if(/LeftHand$/.test(b.name)&&!lh)lh=b});m.updateMatrixWorld(true);
+  if(head){const ws=head.getWorldScale(V()).x,G=new T3.Group();G.scale.setScalar(1/ws);const cm=mat(col,{roughness:kind==='helmet'?.25:.7,metalness:kind==='helmet'?.15:0});
+    const dome=new T3.Mesh(new T3.SphereGeometry(kind==='helmet'?.125:.112,20,12,0,Math.PI*2,0,Math.PI*.55),cm);dome.position.y=.12;G.add(dome);
+    const brim=new T3.Mesh(new T3.CylinderGeometry(.1,.1,.012,20,1,false,-Math.PI/2,Math.PI),cm);brim.scale.set(1,1,.9);brim.position.set(0,.125,.07);G.add(brim);
+    if(kind==='helmet'){const ear=new T3.Mesh(new T3.SphereGeometry(.06,12,8),cm);ear.position.set(-.1,.08,0);ear.scale.set(.5,1,1);G.add(ear)}
+    G.traverse(o=>{if(o.isMesh)o.castShadow=true});head.add(G)}
+  if(lh&&kind==='cap'){const ws=lh.getWorldScale(V()).x,gl2=new T3.Mesh(new T3.SphereGeometry(.085,14,10),mat(0x7a4420,{roughness:.6}));gl2.scale.set(1/ws,1.3/ws,.6/ws);gl2.position.y=.08/ws;gl2.castShadow=true;lh.add(gl2)}}
 const realP=loadReal();
 // 불꽃놀이
 const fw=[];
@@ -516,9 +543,14 @@ function frame(){
     else if(t<0)ball.visible=false}
   if(play)stepPlay(dt,now);
   if(camBack){look.lerp(CAM0.l,Math.min(1,dt*3));cam.position.lerp(CAM0.p,Math.min(1,dt*3));if(cam.position.distanceTo(CAM0.p)<.01){camBack=0;look.copy(CAM0.l);cam.position.copy(CAM0.p)}}
-  cam.lookAt(look);R.render(scene,cam);requestAnimationFrame(frame);
+  cam.lookAt(look);comp.render();requestAnimationFrame(frame);
 }
-function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.5?60:42;cam.updateProjectionMatrix()}
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new T3.Vector2(512,288),.5,.55,1.05);comp.addPass(bloom);
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=vUv-.5;float v=1.-dot(d,d)*.85;c.rgb*=v;c.rgb=mix(vec3(dot(c.rgb,vec3(.299,.587,.114))),c.rgb,1.12);c.rgb*=vec3(1.03,1.0,.97);gl_FragColor=c;}'});comp.addPass(grade);
+comp.addPass(new OutputPass());
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setSize(w,h,false);comp.setPixelRatio(R.getPixelRatio());comp.setSize(w,h);bloom.resolution.set(w/2,h/2);cam.aspect=w/h;cam.fov=w/h<1.5?60:42;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(cv);
 
 // 폰 배트 연결 (PeerJS)
