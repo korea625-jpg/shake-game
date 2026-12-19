@@ -288,13 +288,14 @@ const ren7=c=>{c=c.clone();c.tracks.forEach(t=>t.name=t.name.replace(/^mixamorig
 function realize(P,m){P.g.children.forEach(c=>c.visible=false);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});P.g.add(m)}
 const BAT_ROT=new URLSearchParams(location.search).get('br')||'0,0,0',BAT_Y=+(new URLSearchParams(location.search).get('by')||Math.PI/2);
 async function loadReal(){
-  try{const [pl,bt,cp,ci,cb,cc,cr]=await Promise.all(['player','batter','pitch','idle_a','idle_b','catcher','run'].map(n=>ldg('models/'+n+'.glb')));
+  try{const [pl,bt,cp,ci,cb,cc,cr,ch]=await Promise.all(['player','batter','pitch','idle_a','idle_b','catcher','run','hit'].map(n=>ldg('models/'+n+'.glb')));
     const clip=g=>g.animations[0];
     const pm=SU.clone(pl.scene);realize(pit,pm);const pmx=new T3.AnimationMixer(pm),pa=pmx.clipAction(clip(cp));pa.play();RL.pit={mx:pmx,dur:clip(cp).duration};
     let hand;pm.traverse(b=>{if(b.name==='mixamorigRightHand')hand=b});pit.g.position.z=-18.75;pmx.setTime(REL_T);pit.g.updateMatrixWorld(true);RL.rel=hand.getWorldPosition(new T3.Vector3());pmx.setTime(0);
-    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false}});
+    const opt=await Promise.allSettled(['catch','dive','ground'].map(n=>ldg('models/'+n+'.glb')));const OC={};['catch','dive','ground'].forEach((n,i)=>{if(opt[i].status==='fulfilled')OC[n]=opt[i].value.animations[0]});
+    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false,m,ex:{}};for(const k in OC){const a=mx.clipAction(OC[k]);a.setLoop(T3.LoopOnce);a.clampWhenFinished=true;f.R.ex[k]=a}});
     const cm=SU.clone(pl.scene);cm.position.set(0,0,1.45);cm.rotation.y=Math.PI;cm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});scene.add(cm);const cmx=new T3.AnimationMixer(cm);cmx.clipAction(clip(cc)).play();RL.cat=cmx;
-    const bm=bt.scene;realize(bat,bm);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);bmx.clipAction(ren7(clip(ci))).play();RL.bat=bmx;
+    const bm=bt.scene;realize(bat,bm);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);RL.bIdle=bmx.clipAction(ren7(clip(ci)));RL.bIdle.play();RL.bHit=bmx.clipAction(ren7(clip(ch)));RL.bHit.setLoop(T3.LoopOnce);RL.bHit.clampWhenFinished=true;RL.bat=bmx;RL.lastSw=-9;RL.back=true;
     bm.traverse(b=>{if(b.name==='mixamorig7Spine')RL.spine=b;if(b.name==='mixamorig7Spine1')RL.spine1=b;if(b.name==='mixamorig7RightHand')RL.rh=b});
     const g2=new T3.CylinderGeometry(.034,.013,.86,14);g2.translate(0,.36,0);const rb=new T3.Mesh(g2,batM.material);rb.castShadow=true;RL.rh.add(rb);
     bm.updateMatrixWorld(true);const ws=RL.rh.getWorldScale(new T3.Vector3()).x;rb.scale.setScalar(1/ws);rb.rotation.set(...BAT_ROT.split(',').map(Number));RL.rb=rb;
@@ -390,13 +391,14 @@ function contact(diff,power){
     const f=fielders[gp.x<0?3:0],d=f.home.distanceTo(V(gp.x,0,gp.z));
     if(peak>9&&Math.hypot(gp.x,gp.z)<45&&.45+d/7<pts[gi].t){res.k='FOULOUT';P.f=f;P.ft=V(gp.x,0,gp.z)}}
   else if(peak>2.6){res.dist=Math.round(Math.hypot(gp.x,gp.z));let best=null;
-    for(const f of fielders){const d=Math.max(0,f.home.distanceTo(V(gp.x,0,gp.z))-1.2),tf=.45+d/7.4;if(tf<=pts[gi].t&&(!best||tf<best.tf))best={f,tf}}
-    if(best&&sim.wall<0){res.k=peak<6?'LINEOUT':res.dist<40?'POPOUT':'FLYOUT';P.f=best.f;P.ft=V(gp.x,0,gp.z);let ci=gi;for(let i=gi;i>0;i--){if(pts[i].p.y>1.4){ci=i;break}}P.catchI=ci;P.evI=ci}
+    for(const f of fielders){const d=Math.max(0,f.home.distanceTo(V(gp.x,0,gp.z))-1.2),tf=.45+d/7.4,mg=pts[gi].t-tf;if(!best||mg>best.mg)best={f,tf,mg}}
+    if(best&&best.mg<0&&!(best.mg>-.5&&Math.random()<.6))best=null;
+    if(best&&sim.wall<0){P.ct=best.mg>.6?'STAND':best.mg>=0?'RUN':'DIVE';res.k=peak<6?'LINEOUT':res.dist<40?'POPOUT':'FLYOUT';P.f=best.f;P.ft=V(gp.x,0,gp.z);let ci=gi;for(let i=gi;i>0;i--){if(pts[i].p.y>1.4){ci=i;break}}P.catchI=ci;P.evI=ci}
     else{const fl=fielders.reduce((a,f)=>f.home.distanceTo(gp)<a.home.distanceTo(gp)?f:a);P.f=fl;P.ft=V(gp.x,0,gp.z);const sp=Math.abs(spr);
       res.k=res.dist>88&&sp>28?'3B':res.dist>68||(sp>22&&res.dist>52)||sim.wall>=0?'2B':'1B';P.evI=gi}}
   else{res.dist=Math.round(Math.hypot(gp.x,gp.z));let got=null;
     for(let i=gi;i<pts.length&&!got;i+=4){const bp=pts[i].p;if(Math.hypot(bp.x,bp.z)>42)break;for(const f of fielders.slice(0,4)){const d=Math.max(0,f.home.distanceTo(V(bp.x,0,bp.z))-.8);if(.35+d/6.8<=pts[i].t){got={f,i};break}}}
-    if(got){res.k='GROUNDOUT';res.dist=0;P.f=got.f;P.ft=V(pts[got.i].p.x,0,pts[got.i].p.z);P.catchI=got.i;P.evI=got.i}
+    if(got){res.k='GROUNDOUT';res.dist=0;P.ct='GROUND';P.f=got.f;P.ft=V(pts[got.i].p.x,0,pts[got.i].p.z);P.catchI=got.i;P.evI=got.i}
     else{res.k='1B';const fl=fielders.reduce((a,f)=>f.home.distanceTo(gp)<a.home.distanceTo(gp)?f:a);P.f=fl;P.ft=V(last.p.x,0,last.p.z);P.evI=Math.min(pts.length-1,gi+120)}}
   play=P;$('tb').style.opacity=1;
 }
@@ -406,19 +408,34 @@ function resolve(P){const r=P.res,k=r.k,info='타구 '+r.ev+'km/h · 각도 '+r.
   else if(k==='FOUL'){if(st.s<2)st.s++;roar(.08,1.2)}
   else if(k==='1B'||k==='2B'||k==='3B'){const n={'1B':1,'2B':2,'3B':3}[k],runs=advance(n);st.hits++;resetCount();roar(.28,2.5);if(runs)sub=runs+'점 · '+info}
   else{addOut();roar(.12,1.5)}
-  say(NAMES[k][0],NAMES[k][1],sub,ms);hud();toPhones({t:'res',k,txt:NAMES[k][0]})}
+  const nm=P.ct==='DIVE'?'다이빙 캐치!':P.ct==='RUN'&&k==='FLYOUT'?'러닝 캐치 아웃':NAMES[k][0];say(nm,NAMES[k][1],sub,ms);hud();toPhones({t:'res',k,txt:nm})}
+function fieldAct(f,k){if(!f.R||!f.R.ex[k])return false;const A=f.R.ex[k];A.reset().play();(f.R.running?f.R.run:f.R.idle).crossFadeTo(A,.15,false);f.R.running=false;return true}
+function resetField(){fielders.forEach(f=>{if(f.R){f.R.running=false;for(const k in f.R.ex)f.R.ex[k].stop();f.R.run.stop();f.R.idle.reset().play();f.R.m.rotation.x=0;f.R.m.position.y=0}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38})}
 function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pts.length-1,Math.floor(P.t*120));
-  if(P.f){const f=P.f,el=P.t-.4;if(el>0){const to=P.ft.clone().sub(f.g.position);to.y=0;const d=to.length(),step=Math.min(d,7.4*dt);const want=d>.05;if(f.R&&want!==f.R.running){f.R.running=want;const A=want?f.R.run:f.R.idle,B=want?f.R.idle:f.R.run;A.reset().play();B.crossFadeTo(A,.2,false)}
-    if(d>.05){f.g.position.addScaledVector(to.normalize(),step);f.g.rotation.y=Math.atan2(to.x,to.z);const sw=Math.sin(P.t*14)*.9;f.hipL.rotation.x=sw;f.hipR.rotation.x=-sw;f.shL.rotation.x=-sw*.7;f.shR.rotation.x=sw*.7;f.body.rotation.x=.25}else{f.hipL.rotation.x=f.hipR.rotation.x=0;f.shL.rotation.x=-1.6;f.body.rotation.x=.1}}}
+  const tc=P.catchI>=0?pts[P.catchI].t:pts[Math.min(pts.length-1,P.evI)].t,left=tc-P.t;
+  if(P.f){const f=P.f,el=P.t-.4;
+    if(el>0&&!P.anim){const to=P.ft.clone().sub(f.g.position);to.y=0;const d=to.length();
+      const lunge=P.ct==='DIVE'&&left<.4;const sp=lunge?Math.max(7.4,d/Math.max(.05,left)):7.4,step=Math.min(d,sp*dt);const want=d>.05&&!lunge;
+      if(f.R&&want!==f.R.running&&!P.diveT){f.R.running=want;const A=want?f.R.run:f.R.idle,B=want?f.R.idle:f.R.run;A.reset().play();B.crossFadeTo(A,.2,false)}
+      if(d>.05){f.g.position.addScaledVector(to.normalize(),step);f.g.rotation.y=Math.atan2(to.x,to.z);const sw=Math.sin(P.t*14)*.9;f.hipL.rotation.x=sw;f.hipR.rotation.x=-sw;f.shL.rotation.x=-sw*.7;f.shR.rotation.x=sw*.7;f.body.rotation.x=.25}
+      if(P.catchI>=0){
+        if(P.ct==='DIVE'&&left<.4&&!P.diveT){P.diveT=P.t;if(!fieldAct(f,'dive'))P.procDive=1;sfx.whoosh()}
+        else if(P.ct==='GROUND'&&left<.35&&!P.bend){P.bend=P.t;if(!fieldAct(f,'ground'))P.procBend=1}
+        else if((P.ct==='STAND'||P.ct==='RUN')&&left<.4&&!P.glove){P.glove=1;fieldAct(f,'catch')}}}
+    if(f.R){const m=f.R.m;if(P.procDive){const k=sm((P.t-P.diveT)/.3);m.rotation.x=k*1.3;m.position.y=k*.18}if(P.procBend){const k=sm((P.t-P.bend)/.25)*(1-sm((P.t-P.bend-.9)/.4));m.rotation.x=k*.75}}}
   const caught=P.catchI>=0&&i>=P.catchI;
-  if(caught){const f=P.f;ball.position.set(f.g.position.x,1.35,f.g.position.z);if(P.res.k==='GROUNDOUT')ball.position.y=.5}else ball.position.copy(pts[i].p);
+  if(caught){const f=P.f;if(!P.gotIt){P.gotIt=1;sfx.mitt()}if(f.R){if(!f.R.lh)f.R.m.traverse(b=>{if(b.name==='mixamorigLeftHand')f.R.lh=b});f.R.lh.getWorldPosition(ball.position)}else{ball.position.set(f.g.position.x,1.35,f.g.position.z)}}
+  else ball.position.copy(pts[i].p);
   ball.visible=true;ball.scale.setScalar(Math.max(1,cam.position.distanceTo(ball.position)/22));
   if(!P.done&&i>=P.evI){P.done=true;resolve(P)}
-  const bp=ball.position,far=Math.min(1,Math.hypot(bp.x,bp.z)/70);
-  look.lerp(bp,Math.min(1,dt*3.2));
-  const ct=V(.7,5.5,9.5).lerp(V(bp.x*.55,bp.y*.5+14,bp.z*.55+28),far*.55);cam.position.lerp(ct,Math.min(1,dt*1.6));
-  const endT=Math.max(pts[Math.min(pts.length-1,P.evI)].t+2.2,P.catchI>=0?pts[P.catchI].t+2:0);
-  if(P.t>endT&&P.done){play=null;ball.visible=false;ball.scale.setScalar(1);camBack=1;fielders.forEach(f=>{if(f.R&&f.R.running){f.R.running=false;f.R.idle.reset().play();f.R.run.stop()}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38});next(1200)}}
+  const bp=ball.position;
+  const fcam=P.f&&P.res.k!=='HR'&&P.res.k!=='FOUL'&&(left<1.9||P.t>tc);
+  if(fcam){const fp=P.f.g.position,h=V(-fp.x,0,-fp.z).normalize(),sd=V(-h.z,0,h.x),dist=Math.max(6,Math.min(10,Math.hypot(fp.x,fp.z)*.25));
+    const cp=fp.clone().addScaledVector(h,dist).addScaledVector(sd,2.6).add(V(0,2.3,0));cam.position.lerp(cp,Math.min(1,dt*(P.camIn?3:1.8)));P.camIn=1;
+    look.lerp(fp.clone().add(V(0,1,0)).lerp(bp,.22),Math.min(1,dt*4))}
+  else{const far=Math.min(1,Math.hypot(bp.x,bp.z)/70);look.lerp(bp,Math.min(1,dt*3.2));const ct=V(.7,5.5,9.5).lerp(V(bp.x*.55,bp.y*.5+14,bp.z*.55+28),far*.55);cam.position.lerp(ct,Math.min(1,dt*1.6))}
+  const endT=Math.max(pts[Math.min(pts.length-1,P.evI)].t+2.4,P.catchI>=0?pts[P.catchI].t+2.2:0);
+  if(P.t>endT&&P.done){play=null;ball.visible=false;ball.scale.setScalar(1);camBack=1;resetField();next(1200)}}
 function arrive(){pitch.done=true;sfx.mitt();
   if(pitch.whiff){next(1700);return}
   if(pitch.inZone){st.s++;sfx.ump();if(st.s>=3){say('루킹 삼진','#ff8080');addOut()}else say('스트라이크','#ff8080')}
@@ -439,7 +456,10 @@ function posePitcher(now){
   P.shR.rotation.x=arm;P.shR.rotation.z=-.25;P.shL.rotation.x=gl;P.shL.rotation.z=.2;P.g.position.z=-18.75+stride*.35;
 }
 function poseBatter(now,dt){
-  if(REAL){RL.bat.update(dt);const s=(now-swingT)/(.24*SW_SLOW);let a=0;if(FORCE)a=1;else if(s>=0&&s<1)a=sm(s);else if(s>=1&&s<3.5)a=1-sm((s-1)/2.5);if(a>0){const q=new T3.Quaternion().setFromAxisAngle(V(0,1,0),SWING_DIR*a*.8);RL.spine.quaternion.premultiply(q);RL.spine1.quaternion.premultiply(q)}return}
+  if(REAL){
+    if(swingT!==RL.lastSw&&now-swingT<.3){RL.lastSw=swingT;RL.back=false;RL.bHit.reset();RL.bHit.time=1.22;RL.bHit.setEffectiveWeight(1);RL.bHit.play();RL.bIdle.crossFadeTo(RL.bHit,.05,false)}
+    if(!RL.back&&now-swingT>1.15){RL.back=true;RL.bIdle.reset().play();RL.bHit.crossFadeTo(RL.bIdle,.4,false)}
+    RL.bat.update(dt);return}
   const s=(now-swingT)/.22;let yaw=Math.PI*1.02,tilt=1.15,twist=0;
   if(s>=0&&s<1){const e=sm(s);yaw=Math.PI*1.02+e*Math.PI*1.25;tilt=s<.45?lerp(1.15,.12,sm(s/.45)):lerp(.12,.9,sm((s-.45)/.55));twist=e*.9}
   else if(s>=1&&s<3.2){const q=sm((s-1)/2.2);yaw=lerp(Math.PI*2.27,Math.PI*1.02+Math.PI*2,q)-(q>=1?Math.PI*2:0);tilt=lerp(.9,1.15,q);twist=lerp(.9,0,q)}
