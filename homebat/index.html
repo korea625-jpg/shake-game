@@ -145,14 +145,16 @@ header p{margin:4px 0 0;color:var(--mut);font-size:15px}
   </section>
 </div>
 
-<script src="lib/three.min.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script>
+<script type="module">
+import * as T3 from 'three';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
+import * as SU from './lib/jsm/utils/SkeletonUtils.js';
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),stage=$('stage'),cover=$('cover');
-const T3=window.THREE;
 if(!T3){$('load').textContent='3D 엔진을 불러오지 못했습니다. 새로고침해 주세요.'}
 else{
 $('load').remove();cover.hidden=false;
@@ -279,6 +281,27 @@ bat.shL.rotation.set(-.85,0,-.6);bat.shR.rotation.set(-.8,0,.6);bat.hipL.rotatio
 // 수비수
 const fielders=[];
 for(const [x,z] of[[15.5,-24],[7,-34],[-8,-33.5],[-16.5,-23],[-30,-66],[0,-80],[30,-66]]){const f=person(0xe8e8e8,0x1d3a8a,0xc99572);f.g.position.set(x,0,z);f.g.rotation.y=Math.atan2(-x,-z);f.hipL.rotation.set(-.35,0,.25);f.hipR.rotation.set(-.35,0,-.25);f.body.rotation.x=.38;f.body.position.y=.85;f.shL.rotation.set(-.7,0,.25);f.shR.rotation.set(-.7,0,-.25);const gv=new T3.Mesh(new T3.SphereGeometry(.09,10,8),mat(0x6b3b1c));gv.position.y=-.55;f.shL.add(gv);f.home=V(x,0,z);f.inf=fielders.length<4;scene.add(f.g);fielders.push(f)}
+// 실사 캐릭터 (Mixamo)
+let REAL=false;const RL={};const REL_T=1.52;
+const gl=new GLTFLoader(),ldg=u=>new Promise((a,b)=>gl.load(u,a,undefined,b));
+const ren7=c=>{c=c.clone();c.tracks.forEach(t=>t.name=t.name.replace(/^mixamorig/,'mixamorig7'));return c};
+function realize(P,m){P.g.children.forEach(c=>c.visible=false);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});P.g.add(m)}
+const BAT_ROT=new URLSearchParams(location.search).get('br')||'0,0,0',BAT_Y=+(new URLSearchParams(location.search).get('by')||Math.PI/2);
+async function loadReal(){
+  try{const [pl,bt,cp,ci,cb,cc,cr]=await Promise.all(['player','batter','pitch','idle_a','idle_b','catcher','run'].map(n=>ldg('models/'+n+'.glb')));
+    const clip=g=>g.animations[0];
+    const pm=SU.clone(pl.scene);realize(pit,pm);const pmx=new T3.AnimationMixer(pm),pa=pmx.clipAction(clip(cp));pa.play();RL.pit={mx:pmx,dur:clip(cp).duration};
+    let hand;pm.traverse(b=>{if(b.name==='mixamorigRightHand')hand=b});pit.g.position.z=-18.75;pmx.setTime(REL_T);pit.g.updateMatrixWorld(true);RL.rel=hand.getWorldPosition(new T3.Vector3());pmx.setTime(0);
+    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false}});
+    const cm=SU.clone(pl.scene);cm.position.set(0,0,1.45);cm.rotation.y=Math.PI;cm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});scene.add(cm);const cmx=new T3.AnimationMixer(cm);cmx.clipAction(clip(cc)).play();RL.cat=cmx;
+    const bm=bt.scene;realize(bat,bm);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);bmx.clipAction(ren7(clip(ci))).play();RL.bat=bmx;
+    bm.traverse(b=>{if(b.name==='mixamorig7Spine')RL.spine=b;if(b.name==='mixamorig7Spine1')RL.spine1=b;if(b.name==='mixamorig7RightHand')RL.rh=b});
+    const g2=new T3.CylinderGeometry(.034,.013,.86,14);g2.translate(0,.36,0);const rb=new T3.Mesh(g2,batM.material);rb.castShadow=true;RL.rh.add(rb);
+    bm.updateMatrixWorld(true);const ws=RL.rh.getWorldScale(new T3.Vector3()).x;rb.scale.setScalar(1/ws);rb.rotation.set(...BAT_ROT.split(',').map(Number));RL.rb=rb;
+    REAL=true;
+  }catch(e){console.warn('실사 캐릭터를 불러오지 못해 기본 모형으로 진행합니다',e)}
+}
+const realP=loadReal();
 // 불꽃놀이
 const fw=[];
 function firework(x,y,z,col){const n=180,g=new T3.BufferGeometry(),p=new Float32Array(n*3),v=[];for(let i=0;i<n;i++){p.set([x,y,z],i*3);const a=Math.random()*6.283,b=Math.acos(Math.random()*2-1),s=14+Math.random()*6;v.push([Math.sin(b)*Math.cos(a)*s,Math.cos(b)*s,Math.sin(b)*Math.sin(a)*s])}g.setAttribute('position',new T3.BufferAttribute(p,3));const m=new T3.PointsMaterial({color:col,size:1.8,transparent:true,blending:T3.AdditiveBlending,depthWrite:false,fog:false});const pts=new T3.Points(g,m);scene.add(pts);fw.push({pts,v,t:0})}
@@ -322,9 +345,9 @@ function newPitch(){
   const out=Math.random()<L.out;let tx,ty;
   if(out){if(Math.random()<.55){tx=(Math.random()<.5?-1:1)*(ZN.x+.08+Math.random()*.2);ty=ZN.y0+Math.random()*(ZN.y1-ZN.y0)}else{tx=(Math.random()-.5)*2*ZN.x;ty=Math.random()<.5?ZN.y0-.12-Math.random()*.2:ZN.y1+.1+Math.random()*.2}}
   else{tx=(Math.random()-.5)*2*ZN.x*.85;ty=ZN.y0+.05+Math.random()*(ZN.y1-ZN.y0-.1)}
-  const p0=V(-.62,1.95,-17.05),tgt=V(tx,ty,0),a=V(...pt.a),T=(17.05/(kmh/3.6))*1.04;
+  const p0=REAL?RL.rel.clone():V(-.62,1.95,-17.05),tgt=V(tx,ty,0),a=V(...pt.a),T=(-p0.z/(kmh/3.6))*1.04;
   const v0=tgt.clone().sub(p0).sub(a.clone().multiplyScalar(.5*T*T)).divideScalar(T);
-  pitch={t0:performance.now()/1000+1.25,T,p0,v0,a,inZone:!out,type,kmh,swung:false,done:false,whiff:false};
+  pitch={t0:performance.now()/1000+(REAL?REL_T+.35:1.25),T,p0,v0,a,inZone:!out,type,kmh,swung:false,done:false,whiff:false};
   $('pi').style.opacity=0;
 }
 const posAt=(p,t)=>p.p0.clone().addScaledVector(p.v0,t).addScaledVector(p.a,.5*t*t);
@@ -385,7 +408,8 @@ function resolve(P){const r=P.res,k=r.k,info='타구 '+r.ev+'km/h · 각도 '+r.
   else{addOut();roar(.12,1.5)}
   say(NAMES[k][0],NAMES[k][1],sub,ms);hud();toPhones({t:'res',k,txt:NAMES[k][0]})}
 function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pts.length-1,Math.floor(P.t*120));
-  if(P.f){const f=P.f,el=P.t-.4;if(el>0){const to=P.ft.clone().sub(f.g.position);to.y=0;const d=to.length(),step=Math.min(d,7.4*dt);if(d>.05){f.g.position.addScaledVector(to.normalize(),step);f.g.rotation.y=Math.atan2(to.x,to.z);const sw=Math.sin(P.t*14)*.9;f.hipL.rotation.x=sw;f.hipR.rotation.x=-sw;f.shL.rotation.x=-sw*.7;f.shR.rotation.x=sw*.7;f.body.rotation.x=.25}else{f.hipL.rotation.x=f.hipR.rotation.x=0;f.shL.rotation.x=-1.6;f.body.rotation.x=.1}}}
+  if(P.f){const f=P.f,el=P.t-.4;if(el>0){const to=P.ft.clone().sub(f.g.position);to.y=0;const d=to.length(),step=Math.min(d,7.4*dt);const want=d>.05;if(f.R&&want!==f.R.running){f.R.running=want;const A=want?f.R.run:f.R.idle,B=want?f.R.idle:f.R.run;A.reset().play();B.crossFadeTo(A,.2,false)}
+    if(d>.05){f.g.position.addScaledVector(to.normalize(),step);f.g.rotation.y=Math.atan2(to.x,to.z);const sw=Math.sin(P.t*14)*.9;f.hipL.rotation.x=sw;f.hipR.rotation.x=-sw;f.shL.rotation.x=-sw*.7;f.shR.rotation.x=sw*.7;f.body.rotation.x=.25}else{f.hipL.rotation.x=f.hipR.rotation.x=0;f.shL.rotation.x=-1.6;f.body.rotation.x=.1}}}
   const caught=P.catchI>=0&&i>=P.catchI;
   if(caught){const f=P.f;ball.position.set(f.g.position.x,1.35,f.g.position.z);if(P.res.k==='GROUNDOUT')ball.position.y=.5}else ball.position.copy(pts[i].p);
   ball.visible=true;ball.scale.setScalar(Math.max(1,cam.position.distanceTo(ball.position)/22));
@@ -394,7 +418,7 @@ function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pt
   look.lerp(bp,Math.min(1,dt*3.2));
   const ct=V(.7,5.5,9.5).lerp(V(bp.x*.55,bp.y*.5+14,bp.z*.55+28),far*.55);cam.position.lerp(ct,Math.min(1,dt*1.6));
   const endT=Math.max(pts[Math.min(pts.length-1,P.evI)].t+2.2,P.catchI>=0?pts[P.catchI].t+2:0);
-  if(P.t>endT&&P.done){play=null;ball.visible=false;ball.scale.setScalar(1);camBack=1;fielders.forEach(f=>{f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38});next(1200)}}
+  if(P.t>endT&&P.done){play=null;ball.visible=false;ball.scale.setScalar(1);camBack=1;fielders.forEach(f=>{if(f.R&&f.R.running){f.R.running=false;f.R.idle.reset().play();f.R.run.stop()}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38});next(1200)}}
 function arrive(){pitch.done=true;sfx.mitt();
   if(pitch.whiff){next(1700);return}
   if(pitch.inZone){st.s++;sfx.ump();if(st.s>=3){say('루킹 삼진','#ff8080');addOut()}else say('스트라이크','#ff8080')}
@@ -404,6 +428,7 @@ function arrive(){pitch.done=true;sfx.mitt();
 // 애니메이션
 const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),lerp=(a,b,t)=>a+(b-a)*t;
 function posePitcher(now){
+  if(REAL){const t=pitch?now-(pitch.t0-REL_T):0;RL.pit.mx.setTime(Math.max(0,Math.min(RL.pit.dur-.02,t)));return}
   let r=pitch?now-pitch.t0:-9;const P=pit;let lift=0,stride=0,arm=.15,lean=0,gl=-.2,turn=0;
   if(r>-1.15&&r<.8){const p=(r+1.15)/1.15;
     if(p<1){lift=p<.45?sm(p/.45):p<.75?1-sm((p-.45)/.3):0;stride=sm((p-.5)/.35);turn=p<.6?sm(p/.45)*.6:.6*(1-sm((p-.6)/.4));
@@ -413,17 +438,21 @@ function posePitcher(now){
   P.hipL.rotation.x=-1.35*lift-.5*stride;P.hipR.rotation.x=.45*stride;P.body.rotation.x=lean;P.body.rotation.y=turn;
   P.shR.rotation.x=arm;P.shR.rotation.z=-.25;P.shL.rotation.x=gl;P.shL.rotation.z=.2;P.g.position.z=-18.75+stride*.35;
 }
-function poseBatter(now){
+function poseBatter(now,dt){
+  if(REAL){RL.bat.update(dt);const s=(now-swingT)/(.24*SW_SLOW);let a=0;if(FORCE)a=1;else if(s>=0&&s<1)a=sm(s);else if(s>=1&&s<3.5)a=1-sm((s-1)/2.5);if(a>0){const q=new T3.Quaternion().setFromAxisAngle(V(0,1,0),SWING_DIR*a*.8);RL.spine.quaternion.premultiply(q);RL.spine1.quaternion.premultiply(q)}return}
   const s=(now-swingT)/.22;let yaw=Math.PI*1.02,tilt=1.15,twist=0;
   if(s>=0&&s<1){const e=sm(s);yaw=Math.PI*1.02+e*Math.PI*1.25;tilt=s<.45?lerp(1.15,.12,sm(s/.45)):lerp(.12,.9,sm((s-.45)/.55));twist=e*.9}
   else if(s>=1&&s<3.2){const q=sm((s-1)/2.2);yaw=lerp(Math.PI*2.27,Math.PI*1.02+Math.PI*2,q)-(q>=1?Math.PI*2:0);tilt=lerp(.9,1.15,q);twist=lerp(.9,0,q)}
   batPiv.rotation.y=yaw;batPiv.rotation.z=tilt;bat.body.rotation.y=twist*.6;
 }
 
+const FORCE=new URLSearchParams(location.search).has('force');
+const SW_SLOW=+(new URLSearchParams(location.search).get('ss')||1);
+const SWING_DIR=+(new URLSearchParams(location.search).get('sd')||1);
 let lastT=performance.now()/1000;
 function frame(){
   const now=performance.now()/1000,dt=Math.min(.05,now-lastT);lastT=now;
-  posePitcher(now);poseBatter(now);stepFw(dt);
+  posePitcher(now);poseBatter(now,dt);if(REAL){RL.cat.setTime(.55+.25*Math.sin(now*.8));fielders.forEach(f=>f.R&&f.R.mx.update(dt))}stepFw(dt);
   if(pitch&&!play){const t=now-pitch.t0;
     if(t>=0&&!pitch.done||pitch.whiff&&!pitch.done){ball.visible=t>=0;if(t>=0)ball.position.copy(posAt(pitch,t));ball.rotation.x-=dt*40;
       if(t>.05&&$('pi').style.opacity!=='1'){$('pType').textContent=pitch.type;$('pKmh').textContent=pitch.kmh;$('pi').style.opacity=1}
@@ -467,6 +496,7 @@ const lvB=[...document.querySelectorAll('[data-lv]')];
 function setLv(i){lv=i;lvB.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.lv===i)));save()}
 lvB.forEach(b=>b.onclick=()=>setLv(+b.dataset.lv));
 function start(d){st=d&&d.st?d.st:fresh();setLv(d&&typeof d.lv==='number'?d.lv:1);hud();resize();requestAnimationFrame(frame)}
+$('start').disabled=true;$('start').textContent='선수 불러오는 중…';realP.then(()=>{$('start').disabled=false;$('start').textContent='시작하기';window.__READY=1});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 }
