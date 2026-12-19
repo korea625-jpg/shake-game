@@ -293,7 +293,7 @@ async function loadReal(){
     const pm=SU.clone(pl.scene);realize(pit,pm);const pmx=new T3.AnimationMixer(pm),pa=pmx.clipAction(clip(cp));pa.play();RL.pit={mx:pmx,dur:clip(cp).duration};
     let hand;pm.traverse(b=>{if(b.name==='mixamorigRightHand')hand=b});pit.g.position.z=-18.75;pmx.setTime(REL_T);pit.g.updateMatrixWorld(true);RL.rel=hand.getWorldPosition(new T3.Vector3());pmx.setTime(0);
     const opt=await Promise.allSettled(['dive','ground'].map(n=>ldg('models/'+n+'.glb')));const OC={};['dive','ground'].forEach((n,i)=>{if(opt[i].status==='fulfilled')OC[n]=opt[i].value.animations[0]});
-    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false,m,ex:{}};for(const k in OC){const a=mx.clipAction(OC[k]);a.setLoop(T3.LoopOnce);a.clampWhenFinished=true;f.R.ex[k]=a}});
+    fielders.forEach(f=>{const m=SU.clone(pl.scene);realize(f,m);const mx=new T3.AnimationMixer(m),idle=mx.clipAction(clip(cb)),run=mx.clipAction(clip(cr));idle.play();idle.time=Math.random()*2;f.R={mx,idle,run,running:false,m,ex:{}};f.R.thr=mx.clipAction(clip(cp));f.R.thr.setLoop(T3.LoopOnce);f.R.thr.clampWhenFinished=true;for(const k in OC){const a=mx.clipAction(OC[k]);a.setLoop(T3.LoopOnce);a.clampWhenFinished=true;f.R.ex[k]=a}});
     const cm=SU.clone(pl.scene);cm.position.set(0,0,1.45);cm.rotation.y=Math.PI;cm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});scene.add(cm);const cmx=new T3.AnimationMixer(cm);cmx.clipAction(clip(cc)).play();RL.cat=cmx;
     const bm=bt.scene;realize(bat,bm);bm.rotation.y=BAT_Y;const bmx=new T3.AnimationMixer(bm);RL.bIdle=bmx.clipAction(ren7(clip(ci)));RL.bIdle.play();RL.bHit=bmx.clipAction(ren7(clip(ch)));RL.bRun=bmx.clipAction(ren7(clip(cr)));RL.bm=bm;RL.running=0;RL.bHit.setLoop(T3.LoopOnce);RL.bHit.clampWhenFinished=true;RL.bat=bmx;RL.lastSw=-9;RL.back=true;
     bm.traverse(b=>{if(b.name==='mixamorig7Spine')RL.spine=b;if(b.name==='mixamorig7Spine1')RL.spine1=b;if(b.name==='mixamorig7RightHand')RL.rh=b});
@@ -428,7 +428,7 @@ function runBatter(P,dt){const rt=Math.min(P.t,P.stopAt??1e9,P.runEnd)-.45;if(rt
   const pos=a.clone().lerp(b,k);if(s<2)pos.x+=(-.98)*(1-s/2);bat.g.position.copy(pos);const d=b.clone().sub(a);bat.g.rotation.y=Math.atan2(d.x,d.z);
   const stopped=P.t-.45>=Math.min(P.stopAt??1e9,P.runEnd)-.45;if(REAL&&stopped&&RL.running===1){RL.running=2;RL.bIdle.reset().play();RL.bRun.crossFadeTo(RL.bIdle,.3,false)}}
 function resetBatter(){bat.g.position.set(-.98,0,.12);bat.g.rotation.y=Math.PI/2;if(REAL){RL.running=0;RL.bm.rotation.y=BAT_Y;RL.bRun.stop();RL.bHit.stop();RL.bIdle.reset().play();RL.back=true}}
-function resetField(){fielders.forEach(f=>{if(f.R){f.R.running=false;for(const k in f.R.ex)f.R.ex[k].stop();f.R.run.stop();f.R.idle.reset().play();f.R.m.rotation.x=0;f.R.m.rotation.y=0;f.R.m.position.y=0}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38})}
+function resetField(){fielders.forEach(f=>{if(f.R){f.R.running=false;f.R.thr.stop();f.R.idle.setEffectiveWeight(1);for(const k in f.R.ex)f.R.ex[k].stop();f.R.run.stop();f.R.idle.reset().play();f.R.m.rotation.x=0;f.R.m.rotation.y=0;f.R.m.position.y=0}f.g.position.copy(f.home);f.g.rotation.y=Math.atan2(-f.home.x,-f.home.z);f.hipL.rotation.x=f.hipR.rotation.x=-.35;f.shL.rotation.x=f.shR.rotation.x=-.7;f.body.rotation.x=.38})}
 function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pts.length-1,Math.floor(P.t*120));
   const tc=P.catchT??P.evT,left=tc-P.t;
   if(P.f){const f=P.f,el=P.t-.4;
@@ -445,16 +445,23 @@ function stepPlay(dt,now){const P=play;P.t+=dt;const pts=P.pts;let i=Math.min(pt
   const caught=P.catchT!=null&&P.t>=P.catchT;
   if(caught){const f=P.f;if(!P.gotIt){P.gotIt=1;sfx.mitt()}if(f.R){if(!f.R.lh)f.R.m.traverse(b=>{if(b.name==='mixamorigLeftHand')f.R.lh=b});f.R.lh.getWorldPosition(ball.position)}else{ball.position.set(f.g.position.x,1.35,f.g.position.z)}}
   else ball.position.copy(pts[i].p);
-  if(caught&&P.throw){const t0=P.catchT+.8,u=(P.t-t0)/P.throw.T;if(u>=0){if(!P.from){P.from=ball.position.clone();const d=P.throw.to.clone().sub(P.f.g.position);P.f.g.rotation.y=Math.atan2(d.x,d.z);if(!P.thrownS){P.thrownS=1;sfx.whoosh()}}
+  if(caught&&P.throw){const t0=P.catchT+.8,u=(P.t-t0)/P.throw.T,f=P.f;
+    if(P.t>=t0-.32&&!P.thrA){P.thrA=1;P.anim=1;const d=P.throw.to.clone().sub(f.g.position);f.g.rotation.y=Math.atan2(d.x,d.z);if(f.R){f.R.m.rotation.set(0,0,0);f.R.m.position.y=0;for(const k in f.R.ex)f.R.ex[k].fadeOut(.1);f.R.run.fadeOut(.1);f.R.idle.fadeOut(.1);const A=f.R.thr;A.reset();A.time=REL_T-.48;A.setEffectiveTimeScale(1.5);A.setEffectiveWeight(1);A.fadeIn(.1).play();f.R.running=false}}
+    if(P.thrA&&u<0&&f.R){if(!f.R.rh)f.R.m.traverse(b=>{if(b.name==='mixamorigRightHand')f.R.rh=b});f.R.rh.getWorldPosition(ball.position)}
+    if(u>=0){if(!P.from){P.from=ball.position.clone();const d=P.throw.to.clone().sub(P.f.g.position);P.f.g.rotation.y=Math.atan2(d.x,d.z);if(!P.thrownS){P.thrownS=1;sfx.whoosh()}}
     const k=Math.min(1,u),dd=P.from.distanceTo(P.throw.to);ball.position.lerpVectors(P.from,P.throw.to,k);ball.position.y+=4*(.3+dd*.035)*k*(1-k);if(u>=1&&!P.mittS){P.mittS=1;sfx.mitt()}}}
   if(P.throw&&P.throw.to===BASES[0]&&P.f!==fielders[0])moveTo(fielders[0],V(18.6,0,-18.8),dt);
   if(P.runEnd!=null)runBatter(P,dt);
   ball.visible=true;ball.scale.setScalar(Math.max(2,cam.position.distanceTo(ball.position)/14));
-  {const a=trail.geometry.attributes.position.array;for(let k=0;k<TRN;k++){const q=pts[Math.max(0,i-k*3)].p;a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z}trail.geometry.attributes.position.needsUpdate=true;trail.visible=!caught}
+  {P.hist=P.hist||[];P.hist.unshift(ball.position.clone());if(P.hist.length>TRN)P.hist.pop();const a=trail.geometry.attributes.position.array;for(let k=0;k<TRN;k++){const q=P.hist[Math.min(k,P.hist.length-1)];a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z}trail.geometry.attributes.position.needsUpdate=true;const flying=!caught||(P.throw&&P.t>=P.catchT+.8&&P.t<P.catchT+.8+P.throw.T+.3);trail.visible=flying;if(!flying)P.hist.length=0}
   if(!P.done&&P.t>=P.evT){P.done=true;resolve(P)}
   const bp=ball.position;
   const fcam=P.f&&P.res.k!=='HR'&&P.res.k!=='FOUL'&&(left<.95||P.t>tc);
-  if(fcam){const fp=P.f.g.position,h=V(-fp.x,0,-fp.z).normalize(),sd=V(-h.z,0,h.x),dist=Math.max(6,Math.min(10,Math.hypot(fp.x,fp.z)*.25));
+  const tcam=caught&&P.throw&&P.t>=P.catchT+.35&&P.t<P.catchT+.8+P.throw.T+1.4;
+  if(tcam){const fp=P.f.g.position,to=P.throw.to,dir=V(to.x-fp.x,0,to.z-fp.z).normalize(),sd=V(-dir.z,0,dir.x);
+    const cp=fp.clone().addScaledVector(dir,-5.5).addScaledVector(sd,2).add(V(0,2.8,0));cam.position.lerp(cp,Math.min(1,dt*3));
+    const lt=P.t<P.catchT+.8?fp.clone().add(V(0,1.2,0)).lerp(to,.25):ball.position.clone().lerp(to,.35);look.lerp(lt,Math.min(1,dt*5))}
+  else if(fcam){const fp=P.f.g.position,h=V(-fp.x,0,-fp.z).normalize(),sd=V(-h.z,0,h.x),dist=Math.max(6,Math.min(10,Math.hypot(fp.x,fp.z)*.25));
     const cp=fp.clone().addScaledVector(h,dist).addScaledVector(sd,2.6).add(V(0,2.3,0));cam.position.lerp(cp,Math.min(1,dt*(P.camIn?3:1.8)));P.camIn=1;
     look.lerp(fp.clone().add(V(0,1,0)).lerp(bp,.22),Math.min(1,dt*4))}
   else{const j=Math.min(pts.length-1,i+6),dv=pts[j].p.clone().sub(pts[i].p);dv.y=0;
