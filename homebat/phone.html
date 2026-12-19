@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>폰 배트</title>
+<style>
+:root{--acc:#ffd400}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.5 system-ui,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+h1{margin:0;font-size:34px;color:var(--acc)}
+p{margin:0;color:#c9d4e2}
+button{font:inherit;font-weight:700;font-size:22px;border:0;border-radius:18px;background:var(--acc);color:#111;min-height:72px;width:min(100%,360px)}
+#st{font-size:18px}
+#res{font-size:44px;font-weight:800;min-height:60px}
+#meter{width:min(100%,360px);height:16px;background:#1c2738;border-radius:8px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffd400,#ff4d4d);transition:width .15s}
+.tip{font-size:14px;color:#8fa0b5}
+#sens{width:min(100%,360px)}
+body.flash{background:#22314a}
+</style>
+</head>
+<body>
+<main>
+  <h1>폰 배트</h1>
+  <p id="st">아래 버튼을 눌러 연결하세요</p>
+  <button id="go">배트 준비</button>
+  <div id="res"></div>
+  <div id="meter"><div id="bar"></div></div>
+  <p class="tip">스윙 세기</p>
+  <label class="tip">감도 <input id="sens" type="range" min="200" max="700" step="25" value="380"></label>
+  <p class="tip">손목 스트랩을 꼭 하고, 폰을 배트 손잡이처럼 두 손으로 쥐고 휘두르세요. 주변에 사람이나 물건이 없는지 확인하세요.</p>
+</main>
+<script src="lib/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const host=new URLSearchParams(location.search).get('c');
+let conn=null,ready=false,last=0,peak=0,armed=true,TH=380;
+$('sens').oninput=e=>TH=+e.target.value;
+if(!host){$('st').textContent='노트북 화면의 QR코드를 찍어서 들어와 주세요';$('go').disabled=true}
+
+function status(t){$('st').textContent=t}
+function connect(){
+  const peer=new Peer();
+  peer.on('open',()=>{conn=peer.connect(host,{reliable:true});
+    conn.on('open',()=>{status('연결됐어요! 휘둘러 보세요');ready=true;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}});
+    conn.on('data',d=>{if(d&&d.t==='res'){$('res').textContent=d.txt;const hit=!/헛스윙|파울|아웃/.test(d.txt);try{navigator.vibrate&&navigator.vibrate(hit?[60,40,120]:40)}catch(e){}}});
+    conn.on('close',()=>{ready=false;status('연결이 끊겼어요. 새로고침해 주세요')})});
+  peer.on('error',e=>status('연결 실패: 노트북 화면을 새로고침하고 QR을 다시 찍어 주세요'));
+}
+function onMotion(e){
+  if(!ready)return;
+  const r=e.rotationRate||{},g=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0);
+  const now=performance.now();
+  if(armed&&g>TH&&now-last>700){
+    armed=false;last=now;peak=g;
+    // 스윙 시작 순간에 바로 보내고, 세기는 그 순간 회전 속도로 추정
+    setTimeout(()=>{const p=Math.min(1.35,Math.max(.6,peak/(TH*2.2)));conn.send({t:'swing',p});$('bar').style.width=Math.min(100,p/1.35*100)+'%';document.body.classList.add('flash');setTimeout(()=>document.body.classList.remove('flash'),150)},40);
+  }
+  if(!armed){peak=Math.max(peak,g);if(g<TH*.4&&now-last>250)armed=true}
+}
+$('go').onclick=async()=>{
+  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){status('동작 센서를 허용해야 배트로 쓸 수 있어요');return}}}catch(e){status('동작 센서 권한을 받지 못했어요');return}
+  addEventListener('devicemotion',onMotion);
+  $('go').hidden=true;status('노트북에 연결하는 중…');connect();
+  try{await navigator.wakeLock?.request('screen')}catch(e){}
+};
+}
+</script>
+</body>
+</html>
