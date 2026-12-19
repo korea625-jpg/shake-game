@@ -429,8 +429,9 @@ function hud(){if(!st)return;if(twoP()&&st.score){$('sb').querySelector('.tm').t
 function say(t,c,sub,ms=1600){speak(t);const m=$('msg');m.innerHTML='';m.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;m.append(s)}m.style.color=c;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
 function timing(d){const tol=LV[lv].tol,span=300;$('zh').style.width=(200*tol/span*100)+'%';$('zr').style.width=(100*tol/span*100)+'%';$('mk').style.left=(50+Math.max(-1,Math.min(1,d/span))*50)+'%';$('tb').style.opacity=1}
 
-let waiting=0,waitUntil=0;
+let waiting=0,waitUntil=0,pendP=null;
 function newPitch(cu){
+  if(!cu&&twoP()&&pendP){const d=pendP;pendP=null;cu=d}
   if(!cu&&twoP()){waiting=1;waitUntil=performance.now()/1000+15;toPitcher({t:'ready',balls:st.b,strikes:st.s,outs:st.outs});$('wait').classList.add('on');return}
   waiting=0;$('wait').classList.remove('on');
   const L=LV[lv],type=cu&&PT[cu.type]?cu.type:L.types[(Math.random()*L.types.length)|0],pt=PT[type];
@@ -649,7 +650,7 @@ function startPeer(){
   peer.on('open',pid=>{const url=new URL('phone.html',location.href);url.searchParams.set('c',pid);
     try{const q=qrcode(0,'M');q.addData(url.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0});const u2=new URL('pitcher.html',location.href);u2.searchParams.set('c',pid);const q2=qrcode(0,'M');q2.addData(u2.href);q2.make();$('qr2').innerHTML=q2.createSvgTag({cellSize:4,margin:0})}catch(e){}
     $('lkMsg').textContent='폰 카메라로 QR을 찍으세요';linkCount()});
-  peer.on('connection',c=>{c.on('open',()=>{conns.add(c);linkCount();c.send({t:'hello'})});c.on('data',d=>{if(!d)return;if(d.t==='swing')phoneSwing(d.p);else if(d.t==='role'&&d.role==='pitcher'){pConn=c;linkCount();if(running&&!pitch?.swung&&!play){clearTimeout(timer);next(300)}}else if(d.t==='pitch'&&c===pConn&&waiting){newPitch(d)}});c.on('close',()=>{conns.delete(c);if(c===pConn){pConn=null;waiting=0;$('wait').classList.remove('on');if(running)next(500)}linkCount()})});
+  peer.on('connection',c=>{c.on('open',()=>{conns.add(c);linkCount();c.send({t:'hello'})});c.on('data',d=>{if(!d)return;if(d.t==='swing')phoneSwing(d.p);else if(d.t==='role'&&d.role==='pitcher'){pConn=c;linkCount();c.send({t:'hello',running});if(running&&!play&&(!pitch||pitch.done)){clearTimeout(timer);next(300)}}else if(d.t==='pitch'&&c===pConn){if(!running){c.send({t:'need'});return}if(waiting)newPitch(d);else pendP=d}});c.on('close',()=>{conns.delete(c);if(c===pConn){pConn=null;waiting=0;$('wait').classList.remove('on');if(running)next(500)}linkCount()})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{$('lkMsg').textContent='연결 오류: 새로고침해 주세요'});
 }
