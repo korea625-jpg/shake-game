@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 syste
 #wheel::after{content:'';position:absolute;left:50%;top:-4px;width:10px;height:22%;background:#ffd400;transform:translateX(-50%);border-radius:4px}
 #st{font-size:14px;color:#c9d4e2;text-align:center}
 #res{font-size:22px;font-weight:800;color:#ffd400;min-height:28px}
+#item{font:inherit;font-weight:800;font-size:18px!important;min-height:54px;width:100%;border-radius:14px!important;background:linear-gradient(135deg,#ff5fa2,#ffd400,#38e1ff)!important;color:#111!important}#item:disabled{background:#22314a!important;color:#8fa0b5!important}
 #mid button{font:inherit;font-size:13px;border:0;border-radius:10px;background:#22314a;color:#fff;padding:6px 10px}
 </style>
 </head>
@@ -30,7 +31,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 syste
 </div>
 <div id="pad" hidden>
   <div class="zone" id="brake">브레이크</div>
-  <div id="mid"><div id="wheel"></div><div id="res"></div><div id="st">연결 중…</div><div><button id="cal">똑바로 다시 맞추기</button> <button id="flip">방향 반대로</button></div></div>
+  <div id="mid"><button id="item" disabled>아이템 없음</button><div id="wheel"></div><div id="res"></div><div id="st">연결 중…</div><div><button id="cal">똑바로 다시 맞추기</button> <button id="flip">방향 반대로</button></div></div>
   <div class="zone" id="gas">가속</div>
 </div>
 <script src="lib/peerjs.min.js"></script>
@@ -43,12 +44,13 @@ function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)ret
 const steer=()=>Math.max(-1,Math.min(1,ang*flip/38));
 function zone(el,set){const on=e=>{e.preventDefault();set(1);el.classList.add('on')},off=e=>{e.preventDefault();set(0);el.classList.remove('on')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
 zone($('gas'),v=>gas=v);zone($('brake'),v=>brake=v);
+$('item').addEventListener('pointerdown',e=>{e.preventDefault();if(conn&&ok)try{conn.send({t:'use'})}catch(x){}});
 $('cal').onclick=()=>{zero=null};$('flip').onclick=()=>{flip*=-1};
 setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`;if(ok&&conn)try{conn.send({t:'in',s,g:gas,b:brake})}catch(e){}},33);
 $('go').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('st0').textContent='동작 센서를 허용해야 핸들로 쓸 수 있어요';return}}}catch(e){}
   addEventListener('devicemotion',onMotion);zero=null;$('setup').hidden=true;$('pad').hidden=false;try{await screen.orientation?.lock?.('landscape')}catch(e){}try{await navigator.wakeLock?.request('screen')}catch(e){}
   const peer=new Peer();peer.on('open',()=>{conn=peer.connect(host,{reliable:false});conn.on('open',()=>{ok=true;$('st').textContent='연결됐어요! 기울여서 운전하세요'});
-    conn.on('data',d=>{if(d&&d.t==='slot'){$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
+    conn.on('data',d=>{if(d&&d.t==='slot'){$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='item'){const b=$('item');if(d.n){b.disabled=false;b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{b.disabled=true;b.textContent='아이템 없음'}}else if(d&&d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
     conn.on('close',()=>{ok=false;$('st').textContent='연결이 끊겼어요. 새로고침해 주세요'})});
   peer.on('error',()=>{$('st').textContent='연결 실패: 노트북을 새로고침하고 QR을 다시 찍어 주세요'})};
 }
