@@ -78,6 +78,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;p
   <section><h2>경기 규칙</h2><ul>
     <li>트랙 3바퀴를 먼저 도는 사람이 이깁니다.</li>
     <li>도로 밖 잔디로 나가면 느려집니다.</li>
+    <li><b>파란 화살표 발판</b>을 밟으면 순간 가속, <b>노랑·검정 점프대</b>에서는 날아오릅니다.</li>
+    <li><b>드리프트:</b> 커브에서 브레이크를 누른 채 핸들을 꺾으면 미끄러지며 불꽃이 튑니다. 불꽃이 파랑→주황이 된 뒤 브레이크를 떼면 부스터가 나갑니다.</li>
     <li>사람이 적으면 컴퓨터 차가 채워서 함께 달립니다.</li>
     <li>코스는 쉬움(넓은 오벌), 보통(숲속 서킷), 어려움(좁은 헤어핀 계곡) 세 가지입니다.</li>
   </ul></section>
@@ -129,7 +131,16 @@ function buildTrack(k){course=k;const C=COURSES[k];W=C.W;
    for(let tries=0;tries<8000&&c<nT;tries++){const x=(Math.random()-.5)*900,z=(Math.random()-.5)*900;let near=1e9;for(let i=0;i<NS;i+=6){const d=Math.hypot(pts[i].x-x,pts[i].z-z);if(d<near)near=d}if(near<W+(k===2?6:10))continue;const s=.7+Math.random()*.8;
      M.compose(V(x,1.5*s,z),new T.Quaternion(),V(s,k===2?0:s,s));im1.setMatrixAt(c,M);M.compose(V(x,(k===2?1.6:7)*s,z),new T.Quaternion().setFromEuler(new T.Euler(0,Math.random()*6,0)),V(s,k===2?s*.8:s,s));im2.setMatrixAt(c,M);c++}
    im1.count=im2.count=c;im1.castShadow=im2.castShadow=true;trackG.add(im1,im2)}}
-buildTrack(1);
+// 부스터 발판·점프대
+let PADS=[],RAMPS=[];
+const padT=canvasTex(64,128,(g,w,h)=>{g.fillStyle='#0b3b6e';g.fillRect(0,0,w,h);g.fillStyle='#38e1ff';for(let k=0;k<3;k++){const y=110-k*38;g.beginPath();g.moveTo(8,y);g.lineTo(32,y-26);g.lineTo(56,y);g.lineTo(56,y-12);g.lineTo(32,y-38);g.lineTo(8,y-12);g.closePath();g.fill()}});
+function curvAt(i){const a=tang((i-12+NS)%NS),b=tang((i+12)%NS);return a.angleTo(b)}
+function placeFeatures(){PADS=[];RAMPS=[];const used=[];const pick=(nf,minGap)=>{const cand=[];for(let i=40;i<NS-40;i+=5)cand.push([curvAt(i),i]);cand.sort((a,b)=>a[0]-b[0]);const out=[];for(const [,i] of cand){if(used.some(u=>Math.min(Math.abs(u-i),NS-Math.abs(u-i))<minGap))continue;out.push(i);used.push(i);if(out.length>=nf)break}return out};
+  const ramps=pick(course===0?1:2,140),pads=pick(4,70);
+  pads.forEach((i,k)=>{const lat=(k%2?1:-1)*W*.22,t=tang(i),n=V(-t.z,0,t.x),p=pts[i].clone().addScaledVector(n,lat);const m=new T.Mesh(new T.PlaneGeometry(W*.38,7),new T.MeshBasicMaterial({map:padT,transparent:true}));m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(t.x,t.z);m.position.set(p.x,.08,p.z);trackG.add(m);PADS.push({i,lat,mesh:m})});
+  ramps.forEach(i=>{const t=tang(i),geo=new T.BufferGeometry(),hw=W/2+1.4,L=7,H=1.6;const v=[-hw,0,0, hw,0,0, -hw,H,L, hw,H,L, -hw,0,L, hw,0,L];geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5,0,4,2,1,3,5]);geo.computeVertexNormals();
+    const m=new T.Mesh(geo,mat(0xffffff,{map:canvasTex(64,64,(g,w,h)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%2?'#ffcc00':'#222';g.fillRect(x*8,y*8,8,8)}}),side:T.DoubleSide}));m.position.copy(pts[i]);m.rotation.y=Math.atan2(t.x,t.z);m.castShadow=m.receiveShadow=true;trackG.add(m);RAMPS.push({i,L})})}
+buildTrack(1);placeFeatures();
 // 자동차 모형
 function makeCar(col){const g=new T.Group(),body=mat(col,{metalness:.5,roughness:.35}),dark=mat(0x15181d,{roughness:.6}),glass=mat(0x1b2a3a,{metalness:.6,roughness:.15});
   const b=new T.Mesh(new T.BoxGeometry(2.1,.6,4.4),body);b.position.y=.65;b.castShadow=true;g.add(b);
@@ -139,7 +150,9 @@ function makeCar(col){const g=new T.Group(),body=mat(col,{metalness:.5,roughness
   const wing=new T.Mesh(new T.BoxGeometry(2.1,.1,.5),dark);wing.position.set(0,1.25,-2.1);g.add(wing);for(const s of[-.8,.8]){const st=new T.Mesh(new T.BoxGeometry(.1,.35,.1),dark);st.position.set(s,1.05,-2.1);g.add(st)}
   const wheels=[];for(const [x,z] of[[-1.05,1.4],[1.05,1.4],[-1.05,-1.5],[1.05,-1.5]]){const w=new T.Group();const tire=new T.Mesh(new T.CylinderGeometry(.42,.42,.36,16),dark);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);const hub=new T.Mesh(new T.CylinderGeometry(.22,.22,.38,10),mat(0xbfc5cc,{metalness:.8,roughness:.3}));hub.rotation.z=Math.PI/2;w.add(hub);w.position.set(x,.42,z);g.add(w);wheels.push(w)}
   for(const s of[-.6,.6]){const l=new T.Mesh(new T.BoxGeometry(.4,.15,.05),new T.MeshBasicMaterial({color:0xfff6cc}));l.position.set(s,.7,3.11);g.add(l);const r=new T.Mesh(new T.BoxGeometry(.5,.15,.05),new T.MeshBasicMaterial({color:0xff2222}));r.position.set(s,.75,-2.21);g.add(r)}
-  g.userData.wheels=wheels;scene.add(g);return g}
+  const fl=new T.Mesh(new T.ConeGeometry(.35,1.6,10),new T.MeshBasicMaterial({color:0xff8a00,transparent:true,opacity:.85}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.65,-3);fl.visible=false;g.add(fl);
+  const sp=[];for(const x of[-1.05,1.05]){const s2=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.9}));s2.position.set(x,.25,-1.7);s2.visible=false;g.add(s2);sp.push(s2)}
+  g.userData.wheels=wheels;g.userData.flame=fl;g.userData.sparks=sp;scene.add(g);return g}
 // 효과음
 let ac=null;function beep(f,d,v=.2,type='square'){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function engine(){if(!ac)return null;const o=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=700;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g).connect(ac.destination);o.start();o2.start();return{o,o2,g}}
@@ -163,13 +176,28 @@ function inputFor(c){const P=players[c.slot];let s=0,g=0,b=0;const k=P.keys;
 // 물리
 function step(c,dt){let s,g,b;if(c.human)({s,g,b}=inputFor(c));else{const ahead=(c.idx+14)%NS,tp=pts[ahead],want=Math.atan2(tp.x-c.pos.x,tp.z-c.pos.z);let d=want-c.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;s=Math.max(-1,Math.min(1,d*2.2));const curv=Math.abs(d);g=c.v<(52*c.botK)*(1-Math.min(.45,curv*1.4))?1:0;b=0}
   if(!racing||c.done){g=0;b=c.done?.4:1}
-  c.steer+=(s-c.steer)*Math.min(1,dt*8);const off=c.offd>W/2+1;const top=(off?22:58),acc=off?10:16;
-  if(g)c.v+=acc*dt*(1-c.v/top);if(b)c.v-=28*dt;c.v-=c.v*(off?1.1:.12)*dt;if(!g&&!b)c.v-=3*dt;c.v=Math.max(0,Math.min(top+4,c.v));if(off&&c.v>top)c.v-=20*dt;
-  c.yaw+=c.steer*dt*Math.min(1,c.v/8)*(1.7-.6*Math.min(1,c.v/58));c.pos.x+=Math.sin(c.yaw)*c.v*dt;c.pos.z+=Math.cos(c.yaw)*c.v*dt;
-  const n=nearestIdx(c.pos,c.idx);c.offd=n.d;let di=n.i-c.idx;if(di<-NS/2)di+=NS;if(di>NS/2)di-=NS;c.prog+=di/NS;c.idx=n.i;
+  c.y=c.y||0;c.vy=c.vy||0;c.boostT=Math.max(0,(c.boostT||0)-dt);const air=(c.y>.01||c.vy>0)&&!c.ramp;
+  // 드리프트: 브레이크 + 핸들 꺾기 + 속도
+  const wantDrift=racing&&!c.done&&b&&Math.abs(s)>.45&&c.v>20&&!air;
+  if(wantDrift){if(!c.drift){c.drift=Math.sign(s);c.dc=0}c.dc+=dt}
+  else if(c.drift&&!(b&&Math.abs(s)>.2)){if(c.dc>.7){c.boostT=Math.max(c.boostT,Math.min(1.8,.5+c.dc*.5));if(c.human){beep(c.dc>1.6?988:740,.25,.15,'sawtooth');big('드리프트 부스터!',700)}}c.drift=0;c.dc=0}
+  if(c.drift)b=0;
+  c.steer+=(s-c.steer)*Math.min(1,dt*8);const off=c.offd>W/2+1&&!air;const bo=c.boostT>0;const top=(off?22:58)*(bo?1.4:1),acc=(off?10:16)*(bo?2.6:1);
+  if(air){g=0;b=0}
+  if(g)c.v+=acc*dt*(1-c.v/top);if(bo&&c.v<top)c.v+=22*dt;if(b)c.v-=28*dt;if(c.drift)c.v-=c.v*.08*dt;c.v-=c.v*(off?1.1:.12)*dt;if(!g&&!b)c.v-=3*dt;c.v=Math.max(0,Math.min(top+4,c.v));if(off&&c.v>top)c.v-=20*dt;
+  if(!air)c.yaw+=c.steer*dt*Math.min(1,c.v/8)*(1.7-.6*Math.min(1,c.v/58))*(c.drift?1.55:1);
+  // 점프와 착지
+  if(air){c.vy-=28*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;if(c.vy<-6&&c.human)beep(140,.15,.25,'triangle');c.vy=0}}c.pos.x+=Math.sin(c.yaw)*c.v*dt;c.pos.z+=Math.cos(c.yaw)*c.v*dt;
+  const n=nearestIdx(c.pos,c.idx);c.offd=n.d;
+  {const t=tang(n.i),nn=V(-t.z,0,t.x),lat=V(c.pos.x-pts[n.i].x,0,c.pos.z-pts[n.i].z).dot(nn);
+   if(!air)for(const p of PADS){let d=n.i-p.i;if(d<-NS/2)d+=NS;if(d>NS/2)d-=NS;if(d>=-2&&d<=4&&Math.abs(lat-p.lat)<W*.22){if(c.boostT<.8&&c.human)beep(1046,.2,.12,'sawtooth');c.boostT=Math.max(c.boostT,1.1)}}
+   let onR=null;if(!air&&Math.abs(lat)<W/2+1.4)for(const r of RAMPS){let d=n.i-r.i;if(d<-NS/2)d+=NS;if(d>NS/2)d-=NS;const along=d*LEN/NS;if(along>=-.5&&along<r.L)onR=along}
+   if(onR!=null){c.ramp=true;c.y=Math.max(0,1.6*onR/7);c.vy=0}
+   else if(c.ramp){c.ramp=false;if(c.v>10){c.vy=4+c.v*.16;c.y=Math.max(c.y,.1);if(c.human){beep(523,.2,.15,'triangle');big('점프!',600)}}else c.y=0}}let di=n.i-c.idx;if(di<-NS/2)di+=NS;if(di>NS/2)di-=NS;c.prog+=di/NS;c.idx=n.i;
   if(n.d>W/2+22){const p=pts[n.i],dir=V(p.x-c.pos.x,0,p.z-c.pos.z).normalize();c.pos.addScaledVector(dir,(n.d-(W/2+22)));c.v*=.6}
   const lap=Math.floor(c.prog);if(lap>c.lap&&racing){c.lap=lap;if(c.human){beep(880,.15,.15);if(lap<LAPS)big(c.name+' '+(lap+1)+'바퀴째!',900)}if(lap>=LAPS&&!c.done){c.done=true;finished.push(c);if(c.human){big(c.name+' 골인! '+finished.length+'등',2500);toPhone(c.slot,{t:'res',txt:finished.length+'등!'})}}}
-  c.mesh.position.copy(c.pos);c.mesh.rotation.y=c.yaw;c.mesh.rotation.z=-c.steer*Math.min(1,c.v/40)*.06;const wh=c.mesh.userData.wheels;wh.forEach((w,k)=>{w.children[0].rotation.x+=c.v*dt/.42;if(k<2)w.rotation.y=c.steer*.45});
+  c.mesh.position.copy(c.pos);c.mesh.position.y=c.y;c.mesh.rotation.y=c.yaw+(c.drift?c.drift*.38:0);c.mesh.rotation.z=-c.steer*Math.min(1,c.v/40)*.06;c.mesh.rotation.x=air?-Math.max(-.25,Math.min(.25,c.vy*.03)):0;
+  {const u=c.mesh.userData;u.flame.visible=c.boostT>0;u.flame.scale.set(1,1+Math.sin(performance.now()*.05)*.25,1);const col=c.dc>1.6?0xff8a00:c.dc>.7?0x3aa0ff:0xffffff;u.sparks.forEach(sp=>{sp.visible=!!c.drift&&c.dc>.15;sp.material.color.setHex(col);sp.scale.setScalar(.7+Math.random()*.6)})}const wh=c.mesh.userData.wheels;wh.forEach((w,k)=>{w.children[0].rotation.x+=c.v*dt/.42;if(k<2)w.rotation.y=c.steer*.45});
   if(c.eng){const r=60+c.v*4.2;c.eng.o.frequency.value=r;c.eng.o2.frequency.value=r*.5;c.eng.g.gain.value=racing&&!c.done?.035+.03*(g?1:0):.0}}
 function rank(){return [...cars].sort((a,b)=>(b.done?1e6-finished.indexOf(b):b.prog)-(a.done?1e6-finished.indexOf(a):a.prog))}
 // 화면
@@ -181,16 +209,16 @@ function hud(now){const rk=rank();cars.filter(c=>c.human).forEach(c=>{const el=$
 let bigT=0;function big(t,ms=1200){$('big').textContent=t;$('big').classList.add('on');clearTimeout(bigT);bigT=setTimeout(()=>$('big').classList.remove('on'),ms)}
 function render(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);const hs=cars.filter(c=>c.human),nh=hs.length;if(nh===3){R.setViewport(w/2,0,w/2,h/2);R.setScissor(w/2,0,w/2,h/2);R.setClearColor(0x0b1220);R.clear()}
   hs.forEach((c,k)=>{const cam=cams[k],[fx,fy,fw,fh]=vp(k,nh),vw=w*fw,vh=h*fh,vx=w*fx,vy=h*(1-fy-fh);cam.aspect=vw/vh;cam.updateProjectionMatrix();
-    const back=V(-Math.sin(c.yaw),0,-Math.cos(c.yaw)),want=c.pos.clone().addScaledVector(back,9+c.v*.05).setY(c.pos.y+3.6+c.v*.012);cam.position.lerp(want,.12);cam.userData.look.lerp(c.pos.clone().addScaledVector(back,-6).setY(1.3),.2);cam.lookAt(cam.userData.look);cam.fov=62+c.v*.18;cam.updateProjectionMatrix();
+    const back=V(-Math.sin(c.yaw),0,-Math.cos(c.yaw)),want=c.pos.clone().addScaledVector(back,9+c.v*.05).setY(c.pos.y+3.6+c.v*.012);cam.position.lerp(want,.12);cam.userData.look.lerp(c.pos.clone().addScaledVector(back,-6).setY(1.3),.2);cam.lookAt(cam.userData.look);cam.fov=62+c.v*.18+(c.boostT>0?10:0);cam.position.y=Math.max(cam.position.y,c.y+3);cam.updateProjectionMatrix();
     R.setViewport(vx,vy,vw,vh);R.setScissor(vx,vy,vw,vh);R.render(scene,cam)})}
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   if(countdown){const left=Math.ceil((countdown-now)/1000);if(now>=countdown){countdown=0;racing=true;raceT0=now;big('출발!',800);beep(1320,.4,.2)}else if(left!==loop.lastLeft){loop.lastLeft=left;big(String(left),700);beep(660,.2,.18)}}
   cars.forEach(c=>step(c,dt));if(racing&&cars.filter(c=>c.human).every(c=>c.done)&&!loop.ended){loop.ended=1;setTimeout(()=>big('레이스 끝!',2500),2600)}
   hud(now);render();requestAnimationFrame(loop)}
 function startRace(){loop.ended=0;loop.lastLeft=null;setup();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();cars.filter(c=>c.human).forEach(c=>c.eng=engine())}catch(e){}racing=false;countdown=performance.now()+3000}
 $('start').onclick=()=>{$('cover').hidden=true;startRace()};$('restart').onclick=()=>{$('cover').hidden=true;startRace()};
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));racing=false;countdown=0;buildTrack(+b.dataset.c);setup();$('cover').hidden=false});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));racing=false;countdown=0;buildTrack(+b.dataset.c);placeFeatures();setup();$('cover').hidden=false});
 $('bots').onclick=e=>{botsOn=!botsOn;e.currentTarget.textContent=botsOn?'컴퓨터 차 켜짐':'컴퓨터 차 꺼짐';e.currentTarget.setAttribute('aria-pressed',botsOn)};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await stage.requestFullscreen()}catch(e){}};
 // 폰 연결
