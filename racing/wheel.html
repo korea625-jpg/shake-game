@@ -48,7 +48,7 @@ setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`
 $('go').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('st0').textContent='동작 센서를 허용해야 핸들로 쓸 수 있어요';return}}}catch(e){}
   addEventListener('devicemotion',onMotion);zero=null;$('setup').hidden=true;$('pad').hidden=false;try{await screen.orientation?.lock?.('landscape')}catch(e){}try{await navigator.wakeLock?.request('screen')}catch(e){}
   const peer=new Peer();peer.on('open',()=>{conn=peer.connect(host,{reliable:false});conn.on('open',()=>{ok=true;$('st').textContent='연결됐어요! 기울여서 운전하세요'});
-    conn.on('data',d=>{if(d&&d.t==='slot'){$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
+    conn.on('data',d=>{if(d&&d.t==='slot'){$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
     conn.on('close',()=>{ok=false;$('st').textContent='연결이 끊겼어요. 새로고침해 주세요'})});
   peer.on('error',()=>{$('st').textContent='연결 실패: 노트북을 새로고침하고 QR을 다시 찍어 주세요'})};
 }
