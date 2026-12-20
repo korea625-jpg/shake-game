@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>폰 핸들</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 system-ui,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:none;overflow:hidden}
+#setup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:2;background:#0b1220}
+#setup h1{margin:0;color:#ffd400;font-size:28px}
+#go{font:inherit;font-weight:800;font-size:22px;border:0;border-radius:16px;background:#ffd400;color:#111;min-height:64px;width:min(100%,340px)}
+#pad{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1.2fr 1fr}
+.zone{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px}
+#brake{background:#3a1218}#gas{background:#123a1f}
+.zone.on{filter:brightness(1.9)}
+#mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0f1a2c;padding:8px}
+#wheel{width:min(30vh,30vw);aspect-ratio:1;border-radius:50%;border:10px solid #e9eef4;position:relative}
+#wheel::after{content:'';position:absolute;left:50%;top:-4px;width:10px;height:22%;background:#ffd400;transform:translateX(-50%);border-radius:4px}
+#st{font-size:14px;color:#c9d4e2;text-align:center}
+#res{font-size:22px;font-weight:800;color:#ffd400;min-height:28px}
+#mid button{font:inherit;font-size:13px;border:0;border-radius:10px;background:#22314a;color:#fff;padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>폰 핸들</h1>
+  <p id="st0">폰을 <b>가로로 눕혀</b> 두 손으로 잡고 아래 버튼을 누르세요.<br>누르는 순간의 기울기가 "똑바로"가 됩니다.</p>
+  <button id="go">핸들 준비</button>
+</div>
+<div id="pad" hidden>
+  <div class="zone" id="brake">브레이크</div>
+  <div id="mid"><div id="wheel"></div><div id="res"></div><div id="st">연결 중…</div><div><button id="cal">똑바로 다시 맞추기</button> <button id="flip">방향 반대로</button></div></div>
+  <div class="zone" id="gas">가속</div>
+</div>
+<script src="lib/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const host=new URLSearchParams(location.search).get('c');
+if(!host){$('st0').textContent='노트북 화면의 QR코드를 찍어서 들어와 주세요';$('go').disabled=true}
+let conn=null,ang=0,zero=null,flip=1,gas=0,brake=0,ok=false;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const raw=Math.atan2(a.x,a.y)*180/Math.PI;if(zero==null)zero=raw;let d=raw-zero;while(d>180)d-=360;while(d<-180)d+=360;ang=d}
+const steer=()=>Math.max(-1,Math.min(1,ang*flip/38));
+function zone(el,set){const on=e=>{e.preventDefault();set(1);el.classList.add('on')},off=e=>{e.preventDefault();set(0);el.classList.remove('on')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
+zone($('gas'),v=>gas=v);zone($('brake'),v=>brake=v);
+$('cal').onclick=()=>{zero=null};$('flip').onclick=()=>{flip*=-1};
+setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`;if(ok&&conn)try{conn.send({t:'in',s,g:gas,b:brake})}catch(e){}},33);
+$('go').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('st0').textContent='동작 센서를 허용해야 핸들로 쓸 수 있어요';return}}}catch(e){}
+  addEventListener('devicemotion',onMotion);zero=null;$('setup').hidden=true;$('pad').hidden=false;try{await screen.orientation?.lock?.('landscape')}catch(e){}try{await navigator.wakeLock?.request('screen')}catch(e){}
+  const peer=new Peer();peer.on('open',()=>{conn=peer.connect(host,{reliable:false});conn.on('open',()=>{ok=true;$('st').textContent='연결됐어요! 기울여서 운전하세요'});
+    conn.on('data',d=>{if(d&&d.t==='slot'){$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
+    conn.on('close',()=>{ok=false;$('st').textContent='연결이 끊겼어요. 새로고침해 주세요'})});
+  peer.on('error',()=>{$('st').textContent='연결 실패: 노트북을 새로고침하고 QR을 다시 찍어 주세요'})};
+}
+</script>
+</body>
+</html>
