@@ -2,68 +2,73 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>폰 핸들</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button{touch-action:manipulation}
-html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 system-ui,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:none;overflow:hidden}
+html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 system-ui,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none;overflow:hidden;position:fixed;inset:0}
 #setup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:2;background:#0b1220}
 #setup h1{margin:0;color:#ffd400;font-size:28px}
 #go{font:inherit;font-weight:800;font-size:22px;border:0;border-radius:16px;background:#ffd400;color:#111;min-height:64px;width:min(100%,340px)}
-#pad{position:fixed;inset:0;display:grid;grid-template-columns:1.25fr 1fr}
-#left{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0f1a2c;padding:8px;touch-action:none}
-#right{display:grid;grid-template-rows:auto 1.8fr 1fr;gap:6px;padding:6px}
-.zone{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;border-radius:16px}
-#brake{background:#3a1218}#gas{background:#123a1f;font-size:30px}
-.zone.on{filter:brightness(1.9)}
-#hint{font-size:13px;color:#8fa0b5}#opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#wheel{width:min(52vh,36vw);aspect-ratio:1;border-radius:50%;border:10px solid #e9eef4;position:relative}
-#wheel::after{content:'';position:absolute;left:50%;top:-4px;width:10px;height:22%;background:#ffd400;transform:translateX(-50%);border-radius:4px}
-#st{font-size:14px;color:#c9d4e2;text-align:center}
+#pad{position:fixed;inset:0;display:grid;grid-template-columns:1.35fr .8fr 1fr;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#arrows{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zone{display:flex;align-items:center;justify-content:center;font-weight:800;border-radius:18px;background:#1b2a44;color:#e9f0f7;font-size:clamp(40px,12vh,90px);transition:transform .05s}
+.zone small{display:block;font-size:15px;font-weight:700;opacity:.8}
+.zone.on{background:#ffd400;color:#111;transform:scale(.97)}
+#right{display:grid;grid-template-rows:auto 1fr;gap:8px}
+#gas{background:#16502b;flex-direction:column;font-size:clamp(26px,7vh,40px)}#gas.on{background:#3ddc6f;color:#111}
+#item{font-size:clamp(16px,4.5vh,22px);min-height:64px;background:linear-gradient(135deg,#ff5fa2,#ffd400,#38e1ff);color:#111;flex-direction:column}
+#item.off{background:#22314a;color:#8fa0b5}#item.on{transform:scale(.96)}
+#mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+#st{font-size:14px;color:#c9d4e2}#hint{font-size:12px;color:#8fa0b5}
 #res{font-size:22px;font-weight:800;color:#ffd400;min-height:28px}
-#item{font:inherit;font-weight:800;font-size:18px!important;min-height:54px;width:100%;border-radius:14px!important;background:linear-gradient(135deg,#ff5fa2,#ffd400,#38e1ff)!important;color:#111!important}#item:disabled{background:#22314a!important;color:#8fa0b5!important}
-#left button,#opts button{font:inherit;font-size:13px;border:0;border-radius:10px;background:#22314a;color:#fff;padding:6px 10px}
+#auto{font:inherit;font-size:14px;border:0;border-radius:12px;background:#22314a;color:#fff;padding:10px 12px;min-height:44px}
+#auto.onb{background:#1f7a3a}
 </style>
 </head>
 <body>
 <div id="setup">
   <h1>폰 핸들</h1>
-  <p id="st0">폰을 <b>가로로 눕혀</b> 잡으세요.<br>왼손 엄지로 핸들, 오른손 엄지로 가속·브레이크를 눌러요.</p>
+  <p id="st0">폰을 <b>가로로 눕혀</b> 잡으세요.<br>왼손 엄지로 ◀ ▶ 방향키, 오른손 엄지로 가속을 눌러요.</p>
   <button id="go">핸들 준비</button>
 </div>
 <div id="pad" hidden>
-  <div id="left"><div id="res"></div><div id="wheel"></div><div id="hint">핸들을 잡고 좌우로 밀어요</div><div id="st">연결 중…</div>
-    <div id="opts"><button id="mode">기울이기로 바꾸기</button><button id="auto">자동 가속 끔</button><button id="cal" hidden>똑바로 다시 맞추기</button><button id="flip">방향 반대로</button></div></div>
-  <div id="right"><button id="item" disabled>아이템 없음</button><div class="zone" id="gas">가속</div><div class="zone" id="brake">브레이크</div></div>
+  <div id="arrows"><div class="zone" data-k="L">◀</div><div class="zone" data-k="R">▶</div></div>
+  <div id="mid"><div id="res"></div><div id="st">연결 중…</div><div id="hint">방향키를 누른 채로 옆으로 밀어도 돼요</div><button id="auto">자동 가속 끔</button></div>
+  <div id="right"><div class="zone off" id="item" data-k="I">아이템 없음</div><div class="zone" id="gas" data-k="G">가속<small>누르고 있기</small></div></div>
 </div>
 <script src="lib/peerjs.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);const host=new URLSearchParams(location.search).get('c');
 if(!host){$('st0').textContent='노트북 화면의 QR코드를 찍어서 들어와 주세요';$('go').disabled=true}
-let lastK='',lastT=0,slotOk=false,conn=null,ang=0,zero=null,flip=1,gas=0,brake=0,ok=false;
-function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const raw=Math.atan2(a.x,a.y)*180/Math.PI;if(zero==null)zero=raw;let d=raw-zero;while(d>180)d-=360;while(d<-180)d+=360;ang=d}
-let tilt=false,auto=false,tx=0,tid=null,tsx=0;
-const steer=()=>Math.max(-1,Math.min(1,tilt?ang*flip/38:tx*flip));
-const L=$('left');L.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||tilt)return;e.preventDefault();tid=e.pointerId;tsx=e.clientX;tx=0;try{L.setPointerCapture(e.pointerId)}catch(x){}});
-L.addEventListener('pointermove',e=>{if(e.pointerId!==tid)return;tx=Math.max(-1,Math.min(1,(e.clientX-tsx)/(L.clientWidth*.3)))});
-const tend=e=>{if(e.pointerId!==tid)return;tid=null;tx=0};L.addEventListener('pointerup',tend);L.addEventListener('pointercancel',tend);
-$('mode').onclick=()=>{tilt=!tilt;tx=0;$('mode').textContent=tilt?'손으로 돌리기로 바꾸기':'기울이기로 바꾸기';$('cal').hidden=!tilt;$('hint').textContent=tilt?'폰을 기울여서 운전해요':'핸들을 잡고 좌우로 밀어요';zero=null};
-$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'자동 가속 켬':'자동 가속 끔';$('auto').style.background=auto?'#1f7a3a':''};
-function zone(el,set){const on=e=>{e.preventDefault();set(1);el.classList.add('on')},off=e=>{e.preventDefault();set(0);el.classList.remove('on')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
-zone($('gas'),v=>gas=v);zone($('brake'),v=>brake=v);
-$('item').addEventListener('pointerdown',e=>{e.preventDefault();if(conn&&ok)try{conn.send({t:'use'})}catch(x){}});
-$('cal').onclick=()=>{zero=null};$('flip').onclick=()=>{flip*=-1};
-setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`;if(ok&&conn)try{{const m={t:'in',s:Math.round(s*50)/50,g:auto?(brake?0:1):gas,b:brake},k=JSON.stringify(m),n=performance.now();if(k!==lastK||n-lastT>200){lastK=k;lastT=n;conn.send(m)}}}catch(e){}},33);
-$('go').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('st0').textContent='동작 센서를 허용해야 핸들로 쓸 수 있어요';return}}}catch(e){}
-  addEventListener('devicemotion',onMotion);zero=null;$('setup').hidden=true;$('pad').hidden=false;try{await screen.orientation?.lock?.('landscape')}catch(e){}requestWake();connect()};
+let lastK='',lastT=0,slotOk=false,conn=null,ok=false,auto=false,hasItem=false;
+// ===== 방향키·가속·아이템: 손가락 위치로 판단 (여러 손가락 동시에, 미끄러져도 됨) =====
+const P={L:0,R:0,G:0,I:0};
+function zoneAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('[data-k]')}
+function scan(pts){const n={L:0,R:0,G:0,I:0};for(const t of pts){const z=zoneAt(t.clientX,t.clientY);if(z)n[z.dataset.k]=1}
+  for(const k in n)if(n[k]!==P[k]){P[k]=n[k];document.querySelector(`[data-k="${k}"]`).classList.toggle('on',!!n[k]);
+    if(n[k]){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}if(k==='I'&&hasItem&&conn&&ok)try{conn.send({t:'use'})}catch(e){}}}
+  send(true)}
+const pad=$('pad');
+pad.addEventListener('touchstart',e=>{if([...e.changedTouches].some(t=>zoneAt(t.clientX,t.clientY)))e.preventDefault();scan(e.touches)},{passive:false});
+pad.addEventListener('touchmove',e=>{e.preventDefault();scan(e.touches)},{passive:false});
+pad.addEventListener('touchend',e=>scan(e.touches));pad.addEventListener('touchcancel',e=>scan(e.touches));
+// 컴퓨터 마우스로 시험할 때
+let mdown=false;pad.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;mdown=true;scan([e])});pad.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&mdown)scan([e])});addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){mdown=false;scan([])}});
+document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
+$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'자동 가속 켬':'자동 가속 끔';$('auto').classList.toggle('onb',auto);send(true)};
+function send(force){if(!(ok&&conn))return;const m={t:'in',s:P.R-P.L,g:auto?1:P.G,b:0},k=m.s+','+m.g,n=performance.now();if(force&&k===lastK&&n-lastT<30)return;if(k!==lastK||n-lastT>200){lastK=k;lastT=n;try{conn.send(m)}catch(e){}}}
+setInterval(()=>send(false),33);
+$('go').onclick=()=>{$('setup').hidden=true;$('pad').hidden=false;try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}requestWake();connect()};
 // ===== 연결 유지: 끊기면 저절로 다시 연결하고 같은 자리로 돌아감 =====
 const me=(()=>{const r=()=>Math.random().toString(36).slice(2,10);try{let v=sessionStorage.getItem('wid');if(!v){v=r();sessionStorage.setItem('wid',v)}return v}catch(e){return r()}})();
 let peer=null,lastHost=0,tries=0,reTimer=0,wl=null,full=false;
 async function requestWake(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
-function handle(d){if(!d)return;if(d.t==='p')return;if(d.t==='spd'){$('hint').textContent=d.r?('속도 '+d.v+' km/h · 신호 잘 가요'):'신호 잘 가요 · 노트북에서 출발을 눌러 주세요';return}if(d.t==='full'){ok=false;full=true;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d.t==='item'){const b=$('item');if(d.n){b.disabled=false;b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{b.disabled=true;b.textContent='아이템 없음'}}else if(d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}}
+function handle(d){if(!d)return;if(d.t==='p')return;if(d.t==='spd'){$('hint').textContent=d.r?('속도 '+d.v+' km/h · 신호 잘 가요'):'신호 잘 가요 · 노트북에서 출발을 눌러 주세요';return}if(d.t==='full'){ok=false;full=true;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d.t==='item'){const b=$('item');if(d.n){hasItem=true;b.classList.remove('off');b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{hasItem=false;b.classList.add('off');b.textContent='아이템 없음'}}else if(d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}}
 function connect(){if(full)return;
   if(!peer||peer.destroyed){peer=new Peer();peer.on('open',()=>{if(!ok)connect()});peer.on('disconnected',()=>{setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}},1000)});peer.on('error',e=>{if(e&&e.type==='browser-incompatible'){$('st').textContent='이 브라우저는 지원되지 않아요. 크롬이나 사파리로 열어 주세요';return}ok=false;schedule()});return}
   if(peer.disconnected){try{peer.reconnect()}catch(e){}schedule();return}
