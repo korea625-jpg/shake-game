@@ -43,7 +43,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 syste
 {
 const $=id=>document.getElementById(id);const host=new URLSearchParams(location.search).get('c');
 if(!host){$('st0').textContent='노트북 화면의 QR코드를 찍어서 들어와 주세요';$('go').disabled=true}
-let slotOk=false,conn=null,ang=0,zero=null,flip=1,gas=0,brake=0,ok=false;
+let lastK='',lastT=0,slotOk=false,conn=null,ang=0,zero=null,flip=1,gas=0,brake=0,ok=false;
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const raw=Math.atan2(a.x,a.y)*180/Math.PI;if(zero==null)zero=raw;let d=raw-zero;while(d>180)d-=360;while(d<-180)d+=360;ang=d}
 let tilt=false,auto=false,tx=0,tid=null,tsx=0;
 const steer=()=>Math.max(-1,Math.min(1,tilt?ang*flip/38:tx*flip));
@@ -56,11 +56,11 @@ function zone(el,set){const on=e=>{e.preventDefault();set(1);el.classList.add('o
 zone($('gas'),v=>gas=v);zone($('brake'),v=>brake=v);
 $('item').addEventListener('pointerdown',e=>{e.preventDefault();if(conn&&ok)try{conn.send({t:'use'})}catch(x){}});
 $('cal').onclick=()=>{zero=null};$('flip').onclick=()=>{flip*=-1};
-setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`;if(ok&&conn)try{conn.send({t:'in',s,g:auto?(brake?0:1):gas,b:brake})}catch(e){}},33);
+setInterval(()=>{const s=steer();$('wheel').style.transform=`rotate(${s*90}deg)`;if(ok&&conn)try{{const m={t:'in',s:Math.round(s*50)/50,g:auto?(brake?0:1):gas,b:brake},k=JSON.stringify(m),n=performance.now();if(k!==lastK||n-lastT>200){lastK=k;lastT=n;conn.send(m)}}}catch(e){}},33);
 $('go').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('st0').textContent='동작 센서를 허용해야 핸들로 쓸 수 있어요';return}}}catch(e){}
   addEventListener('devicemotion',onMotion);zero=null;$('setup').hidden=true;$('pad').hidden=false;try{await screen.orientation?.lock?.('landscape')}catch(e){}try{await navigator.wakeLock?.request('screen')}catch(e){}
-  const peer=new Peer();peer.on('open',()=>{conn=peer.connect(host,{reliable:false});conn.on('open',()=>{if($('st').textContent.includes('꽉'))return;ok=true;if(!slotOk)$('st').textContent='연결됐어요!'});
-    conn.on('data',d=>{if(d&&d.t==='full'){ok=false;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d&&d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='item'){const b=$('item');if(d.n){b.disabled=false;b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{b.disabled=true;b.textContent='아이템 없음'}}else if(d&&d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
+  const peer=new Peer();peer.on('open',()=>{conn=peer.connect(host,{reliable:true});conn.on('open',()=>{if($('st').textContent.includes('꽉'))return;ok=true;if(!slotOk)$('st').textContent='연결됐어요!'});
+    conn.on('data',d=>{if(d&&d.t==='spd'){$('hint').textContent=d.r?('속도 '+d.v+' km/h · 신호 잘 가요'):'신호 잘 가요 · 노트북에서 출발을 눌러 주세요';return}if(d&&d.t==='full'){ok=false;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d&&d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d&&d.t==='item'){const b=$('item');if(d.n){b.disabled=false;b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{b.disabled=true;b.textContent='아이템 없음'}}else if(d&&d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d&&d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}});
     conn.on('close',()=>{ok=false;$('st').textContent='연결이 끊겼어요. 새로고침해 주세요'})});
   peer.on('error',()=>{$('st').textContent='연결 실패: 노트북을 새로고침하고 QR을 다시 찍어 주세요'})};
 }

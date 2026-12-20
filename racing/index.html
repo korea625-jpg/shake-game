@@ -270,7 +270,7 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
 addEventListener('keyup',e=>{KB[e.code]=0});
 function inputFor(c){const P=players[c.slot];let s=0,g=0,b=0;const k=KB,kb=kbSlots();
   if(c.slot===kb[0]){s=(k.ArrowLeft?1:0)-(k.ArrowRight?1:0);g=k.ArrowUp?1:0;b=k.ArrowDown?1:0}else if(c.slot===kb[1]){s=(k.KeyA?1:0)-(k.KeyD?1:0);g=k.KeyW?1:0;b=k.KeyS?1:0}
-  if(P.in&&performance.now()-P.in.t<600){s=-P.in.s;g=Math.max(g,P.in.g);b=Math.max(b,P.in.b)}return{s,g,b}}
+  if(P.in&&performance.now()-P.in.t<1500){s=-P.in.s;g=Math.max(g,P.in.g);b=Math.max(b,P.in.b)}return{s,g,b}}
 // 물리
 const AUTO=new URLSearchParams(location.search).has('auto');
 function step(c,dt){let s,g,b;if(c.human&&!AUTO)({s,g,b}=inputFor(c));else{const ahead=(c.idx+14)%NS,ta=tang(ahead),tp=pts[ahead].clone().addScaledVector(V(-ta.z,0,ta.x),c.lane*W*.3),want=Math.atan2(tp.x-c.pos.x,tp.z-c.pos.z);let d=want-c.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;s=Math.max(-1,Math.min(1,d*2.2));const curv=Math.abs(d);g=c.v<(52*c.botK*TH.bot)*(1-Math.min(.45,curv*1.4))?1:0;b=0}
@@ -310,7 +310,7 @@ function rank(){return [...cars].sort((a,b)=>(b.done?1e6-finished.indexOf(b):b.p
 // 화면
 const cams=[0,1,2,3].map(()=>new T.PerspectiveCamera(62,16/9,.1,1200));cams.forEach(c=>{c.position.set(0,10,-20);c.userData.look=V()});
 function vp(k,nh){if(nh===1)return[0,0,1,1];if(nh===2)return[0,k*.5,1,.5];return[(k%2)*.5,Math.floor(k/2)*.5,.5,.5]}
-function layoutHUD(){const nh=cars.filter(c=>c.human).length;for(let i=0;i<4;i++){const el=$('ph'+i);el.innerHTML='';if(i>=nh){el.style.display='none';continue}const [x,y,w,h]=vp(i,nh);el.style.display='block';el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.right='auto';el.style.height=h*100+'%';
+function layoutHUD(){const nh=cars.filter(c=>c.human).length;{const pr=Math.min(devicePixelRatio,nh>=3?1:nh===2?1.25:1.5);if(R.getPixelRatio()!==pr){R.setPixelRatio(pr)}}for(let i=0;i<4;i++){const el=$('ph'+i);el.innerHTML='';if(i>=nh){el.style.display='none';continue}const [x,y,w,h]=vp(i,nh);el.style.display='block';el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.right='auto';el.style.height=h*100+'%';
   el.innerHTML=`<div class="box"><span><b class="ps">-</b>등</span> · <span class="lp">1/${LAPS}바퀴</span> · <span class="tm">0.0</span>초</div><div class="itm"></div><div class="tag" style="background:#${COLS[i].toString(16).padStart(6,'0')};color:${i===2?'#111':'#fff'}">${i+1}P</div><div class="spd"><span class="sp">0</span><small>km/h</small></div>`}}
 function hud(now){const rk=rank();cars.filter(c=>c.human).forEach(c=>{const el=$('ph'+c.slot);if(!el)return;const q=s=>el.querySelector(s);q('.ps').textContent=rk.indexOf(c)+1;q('.lp').textContent=Math.min(LAPS,c.lap+1)+'/'+LAPS+'바퀴';q('.tm').textContent=racing?((now-raceT0)/1000).toFixed(1):'0.0';q('.sp').textContent=Math.round(c.v*3.6);const it=q('.itm');if(c.item){it.textContent=ITEMS.find(x=>x.k===c.item).n+(()=>{const kb=kbSlots();return c.slot===kb[0]?' (스페이스)':c.slot===kb[1]?' (E)':' (폰 버튼)'})();it.classList.add('on')}else it.classList.remove('on')})}
 let bigT=0;function big(t,ms=1200){$('big').textContent=t;$('big').classList.add('on');clearTimeout(bigT);bigT=setTimeout(()=>$('big').classList.remove('on'),ms)}
@@ -375,9 +375,9 @@ const conns=new Map();function toPhone(slot,m){for(const [c,s] of conns)if(s===s
 function linkInfo(){const n=conns.size;$('lkCnt').textContent=n?'연결된 폰 '+n+'대'+(n<4?' · 더 찍어도 돼요':''):'';if(n)$('lkMsg').textContent='폰을 가로로 잡고 기울이세요'}
 $('link').onclick=()=>{linkInfo.open=!linkInfo.open;linkInfo()};
 if(window.Peer){const peer=new Peer('race-'+Math.random().toString(36).slice(2,8));
-  peer.on('open',pid=>{const u=new URL('wheel.html',location.href);u.searchParams.set('c',pid);try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}$('lkMsg').textContent='폰 카메라로 QR을 찍으세요'});
+  peer.on('open',pid=>{const u=new URL('wheel.html',location.href);u.searchParams.set('c',pid);u.searchParams.set('v','20261220c');try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}$('lkMsg').textContent='폰 카메라로 QR을 찍으세요'});
   peer.on('connection',c=>{c.on('open',()=>{const used=new Set(conns.values());let slot=0;while(used.has(slot)&&slot<3)slot++;if(used.has(slot)){c.send({t:'full'});return}conns.set(c,slot);c.send({t:'slot',slot,col:'#'+COLS[slot].toString(16).padStart(6,'0')});if(slot+1>humans)humans=slot+1;linkInfo();if(!racing&&!countdown)setup()});
-    c.on('data',d=>{if(d&&d.t==='in'){const s=conns.get(c);if(s==null)return;players[s].in={s:d.s,g:d.g,b:d.b,t:performance.now()}}else if(d&&d.t==='use'){const s=conns.get(c),car=cars.find(x=>x.human&&x.slot===s);if(car)useItem(car)}});c.on('close',()=>{conns.delete(c);linkInfo()})});
+    c.on('data',d=>{if(d&&d.t==='in'){const s=conns.get(c);if(s==null)return;players[s].in={s:d.s,g:d.g,b:d.b,t:performance.now()};const now=performance.now();if(!c._ack||now-c._ack>500){c._ack=now;const car=cars.find(x=>x.human&&x.slot===s);try{c.send({t:'spd',v:car?Math.round(car.v*3.6):0,r:racing?1:0})}catch(e){}}}else if(d&&d.t==='use'){const s=conns.get(c),car=cars.find(x=>x.human&&x.slot===s);if(car)useItem(car)}});c.on('close',()=>{conns.delete(c);linkInfo()})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});peer.on('error',()=>{$('lkMsg').textContent='연결 오류: 새로고침해 주세요'})}
 setup();requestAnimationFrame(loop);
 }
