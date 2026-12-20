@@ -54,7 +54,7 @@ function scan(pts){const n={L:0,R:0,G:0,I:0};for(const t of pts){const z=zoneAt(
     if(n[k]){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}if(k==='I'&&hasItem&&conn&&ok)try{conn.send({t:'use'})}catch(e){}}}
   send(true)}
 const pad=$('pad');
-pad.addEventListener('touchstart',e=>{if([...e.changedTouches].some(t=>zoneAt(t.clientX,t.clientY)))e.preventDefault();scan(e.touches)},{passive:false});
+pad.addEventListener('touchstart',e=>{if(Array.from(e.changedTouches).some(t=>zoneAt(t.clientX,t.clientY)))e.preventDefault();scan(e.touches)},{passive:false});
 pad.addEventListener('touchmove',e=>{e.preventDefault();scan(e.touches)},{passive:false});
 pad.addEventListener('touchend',e=>scan(e.touches));pad.addEventListener('touchcancel',e=>scan(e.touches));
 // 컴퓨터 마우스로 시험할 때
@@ -66,20 +66,22 @@ setInterval(()=>send(false),33);
 $('go').onclick=()=>{$('setup').hidden=true;$('pad').hidden=false;try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}requestWake();connect()};
 // ===== 연결 유지: 끊기면 저절로 다시 연결하고 같은 자리로 돌아감 =====
 const me=(()=>{const r=()=>Math.random().toString(36).slice(2,10);try{let v=sessionStorage.getItem('wid');if(!v){v=r();sessionStorage.setItem('wid',v)}return v}catch(e){return r()}})();
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
 let peer=null,lastHost=0,tries=0,reTimer=0,wl=null,full=false;
 async function requestWake(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch(e){}}
-function handle(d){if(!d)return;if(d.t==='p')return;if(d.t==='spd'){$('hint').textContent=d.r?('속도 '+d.v+' km/h · 신호 잘 가요'):'신호 잘 가요 · 노트북에서 출발을 눌러 주세요';return}if(d.t==='full'){ok=false;full=true;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d.t==='item'){const b=$('item');if(d.n){hasItem=true;b.classList.remove('off');b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{hasItem=false;b.classList.add('off');b.textContent='아이템 없음'}}else if(d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}}
+function handle(d){if(!d)return;if(d.t==='p')return;if(d.t==='spd'){$('hint').textContent=d.r?('속도 '+d.v+' km/h · 신호 잘 가요'):'신호 잘 가요 · 노트북에서 출발을 눌러 주세요';return}if(d.t==='full'){ok=false;full=true;slotOk=true;$('st').textContent='자리가 꽉 찼어요 (최대 4명)';return}if(d.t==='slot'){slotOk=true;$('st').textContent=(d.slot+1)+'P로 연결됐어요';document.body.style.boxShadow=`inset 0 0 0 6px ${d.col}`}else if(d.t==='item'){const b=$('item');if(d.n){hasItem=true;b.classList.remove('off');b.textContent=d.n+' 쓰기';try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}else{hasItem=false;b.classList.add('off');b.textContent='아이템 없음'}}else if(d.t==='ww'){$('res').textContent=d.on?'⟲ 역주행!':'';$('res').style.color=d.on?'#ff4d5a':'';if(d.on)try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}else if(d.t==='bump'){try{navigator.vibrate&&navigator.vibrate(70)}catch(e){}}else if(d.t==='res'){$('res').textContent=d.txt;try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}}}
 function connect(){if(full)return;
-  if(!peer||peer.destroyed){peer=new Peer();peer.on('open',()=>{if(!ok)connect()});peer.on('disconnected',()=>{setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}},1000)});peer.on('error',e=>{if(e&&e.type==='browser-incompatible'){$('st').textContent='이 브라우저는 지원되지 않아요. 크롬이나 사파리로 열어 주세요';return}ok=false;schedule()});return}
+  if(!peer||peer.destroyed){$('st').textContent='인터넷 서버에 연결하는 중…';peer=new Peer(ICE);peer.on('open',()=>{if(!ok)connect()});peer.on('disconnected',()=>{setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}},1000)});peer.on('error',e=>{const t=e&&e.type;if(t==='browser-incompatible'){$('st').textContent='이 브라우저는 지원되지 않아요. 사파리나 크롬으로 열어 주세요';return}ok=false;why=t==='peer-unavailable'?'노트북을 못 찾았어요 → 노트북 새로고침 후 QR을 다시 찍어 주세요':(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')?'인터넷 연결을 확인해 주세요':'연결 오류('+t+')';schedule()});return}
   if(peer.disconnected){try{peer.reconnect()}catch(e){}schedule();return}
   if(!peer.open){schedule();return}
   try{conn&&conn.close()}catch(e){}ok=false;
-  const c=peer.connect(host,{reliable:true,metadata:{id:me}});conn=c;
+  $('st').textContent='노트북 찾는 중…';const c=peer.connect(host,{reliable:true,metadata:{id:me}});conn=c;
+  setTimeout(()=>{const pc=c.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(conn===c&&pc.iceConnectionState==='failed'){why='직접 연결이 막혔어요 → 폰을 노트북과 같은 와이파이에 연결해 주세요';ok=false;schedule()}})},0);
   c.on('open',()=>{if(conn!==c||full)return;ok=true;tries=0;lastHost=performance.now();lastK='';if(!slotOk)$('st').textContent='연결됐어요!'});
   c.on('data',d=>{if(conn!==c)return;lastHost=performance.now();handle(d)});
   c.on('close',()=>{if(conn===c){ok=false;schedule()}});c.on('error',()=>{if(conn===c){ok=false;schedule()}});
   setTimeout(()=>{if(conn===c&&!ok)schedule()},6000)}
-function schedule(){if(reTimer||full)return;tries++;$('st').textContent='다시 연결하는 중… ('+tries+')';reTimer=setTimeout(()=>{reTimer=0;connect()},Math.min(3000,600*tries))}
+let why='';function schedule(){if(reTimer||full)return;tries++;$('st').textContent=(why?why+' · ':'')+'다시 연결하는 중… ('+tries+')'+(tries>=4&&!why?' · 폰과 노트북을 같은 와이파이에 연결해 주세요':'');why='';reTimer=setTimeout(()=>{reTimer=0;connect()},Math.min(3000,600*tries))}
 setInterval(()=>{if(ok&&performance.now()-lastHost>3500){ok=false;schedule()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){requestWake();if(!ok&&peer)schedule()}});
 }
