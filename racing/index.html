@@ -377,7 +377,7 @@ $('link').onclick=()=>{linkInfo.open=!linkInfo.open;linkInfo()};
 if(window.Peer){const peer=new Peer('race-'+Math.random().toString(36).slice(2,8));
   peer.on('open',pid=>{const u=new URL('wheel.html',location.href);u.searchParams.set('c',pid);try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}$('lkMsg').textContent='폰 카메라로 QR을 찍으세요'});
   peer.on('connection',c=>{c.on('open',()=>{const used=new Set(conns.values());let slot=0;while(used.has(slot)&&slot<3)slot++;if(used.has(slot)){c.send({t:'full'});return}conns.set(c,slot);c.send({t:'slot',slot,col:'#'+COLS[slot].toString(16).padStart(6,'0')});if(slot+1>humans)humans=slot+1;linkInfo();if(!racing&&!countdown)setup()});
-    c.on('data',d=>{if(d&&d.t==='in'){const s=conns.get(c);players[s].in={s:d.s,g:d.g,b:d.b,t:performance.now()}}else if(d&&d.t==='use'){const s=conns.get(c),car=cars.find(x=>x.human&&x.slot===s);if(car)useItem(car)}});c.on('close',()=>{conns.delete(c);linkInfo()})});
+    c.on('data',d=>{if(d&&d.t==='in'){const s=conns.get(c);if(s==null)return;players[s].in={s:d.s,g:d.g,b:d.b,t:performance.now()}}else if(d&&d.t==='use'){const s=conns.get(c),car=cars.find(x=>x.human&&x.slot===s);if(car)useItem(car)}});c.on('close',()=>{conns.delete(c);linkInfo()})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});peer.on('error',()=>{$('lkMsg').textContent='연결 오류: 새로고침해 주세요'})}
 setup();requestAnimationFrame(loop);
 }
