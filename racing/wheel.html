@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 syste
 .zone{display:flex;align-items:center;justify-content:center;font-weight:800;border-radius:18px;background:#1b2a44;color:#e9f0f7;font-size:clamp(40px,12vh,90px);transition:transform .05s}
 .zone small{display:block;font-size:15px;font-weight:700;opacity:.8}
 .zone.on{background:#ffd400;color:#111;transform:scale(.97)}
-#right{display:grid;grid-template-rows:auto 1fr;gap:8px}
+#right{display:grid;grid-template-rows:1fr;gap:8px}
 #gas{background:#16502b;flex-direction:column;font-size:clamp(26px,7vh,40px)}#gas.on{background:#3ddc6f;color:#111}
 #item{font-size:clamp(16px,4.5vh,22px);min-height:64px;background:linear-gradient(135deg,#ff5fa2,#ffd400,#38e1ff);color:#111;flex-direction:column}
 #item.off{background:#22314a;color:#8fa0b5}#item.on{transform:scale(.96)}
@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:#fff;font:16px/1.4 syste
 <div id="pad" hidden>
   <div id="arrows"><div class="zone" data-k="L">◀</div><div class="zone" data-k="R">▶</div></div>
   <div id="mid"><div id="res"></div><div id="st">연결 중…</div><div id="hint">방향키를 누른 채로 옆으로 밀어도 돼요</div><button id="auto">자동 가속 끔</button></div>
-  <div id="right"><div class="zone off" id="item" data-k="I">아이템 없음</div><div class="zone" id="gas" data-k="G">가속<small>누르고 있기</small></div></div>
+  <div id="right"><div class="zone off" id="item" data-k="I" hidden>아이템 없음</div><div class="zone" id="gas" data-k="G">가속<small>누르고 있기</small></div></div>
 </div>
 <script src="lib/peerjs.min.js"></script>
 <script>

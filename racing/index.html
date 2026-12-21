@@ -37,6 +37,7 @@ header p{margin:4px 0 0;color:#9fb0c3;font-size:15px}
 #cover[hidden]{display:none}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px}
 #start{background:var(--acc);color:#111;font-weight:700;font-size:20px;min-height:56px;padding:0 32px}
+.crs .lbl{align-self:center;font-weight:800;color:#ffd400;margin-right:4px}
 .crs{display:flex;gap:6px;flex-wrap:wrap}.crs button[aria-pressed=true]{background:#ffd400;color:#111}
 .bar{max-width:1240px;margin:12px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
 .ghost{background:#16233a;color:#e9f0f7;border:1px solid #2a3a55}
@@ -61,7 +62,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;p
   <div id="link"><div id="qr"></div><div><b>폰 핸들 연결</b><span id="lkMsg">연결 준비 중…</span><span id="lkCnt"></span></div></div>
   <div id="cover" hidden>
     <h2>레이스 준비!</h2>
-    <p>폰으로 QR을 찍어 핸들로 쓰거나, 키보드로 할 수 있어요. 폰을 연결하지 않은 자리는 키보드로: 방향키(아이템 스페이스) · W A S D(아이템 E). 폰과 키보드를 섞어서 해도 됩니다</p>
+    <p>폰으로 QR을 찍어 핸들로 쓰거나, 키보드로 할 수 있어요. 폰을 연결하지 않은 자리는 키보드로: 방향키 · W A S D. 폰과 키보드를 섞어서 해도 됩니다</p>
     <button id="start">출발하기</button>
   </div>
 </div>
@@ -69,27 +70,26 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;p
   <button class="ghost" id="fs">전체화면</button>
   <button class="ghost" id="restart">다시 시작</button>
   <button class="ghost" id="bots" aria-pressed="true">컴퓨터 차 켜짐</button>
-  <div class="crs" role="group" aria-label="코스"><button class="ghost" data-c="0" aria-pressed="false">쉬움 · 넓은 오벌</button><button class="ghost" data-c="1" aria-pressed="true">보통 · 굽은 서킷</button><button class="ghost" data-c="2" aria-pressed="false">어려움 · 헤어핀</button></div>
-  <div class="crs" role="group" aria-label="테마 맵"><button class="ghost" data-t="0" aria-pressed="true">숲과 들판</button><button class="ghost" data-t="1" aria-pressed="false">과자 나라</button><button class="ghost" data-t="2" aria-pressed="false">얼음 동굴</button><button class="ghost" data-t="3" aria-pressed="false">용암 화산</button></div>
+  <div class="crs" role="group" aria-label="코스" id="crsBox"></div>
+  <div class="crs" role="group" aria-label="테마 맵" id="thBox"></div>
 </div>
 <div class="info">
   <section><h2>폰 핸들 쓰는 법</h2><ol>
     <li>노트북에서 이 페이지를 열고 전체화면을 누릅니다.</li>
     <li>폰으로 오른쪽 아래 QR을 찍습니다. 같은 QR을 최대 4대까지 찍을 수 있고, 인원에 맞춰 화면이 2분할·4분할로 나뉩니다.</li>
     <li>폰을 <b>가로로 눕혀</b> 잡고, 왼쪽 <b>◀ ▶ 방향키</b>로 핸들을 꺾습니다.</li>
-    <li>오른쪽 <b>가속</b>을 누르고 있으면 달립니다. '자동 가속'을 켜면 누르지 않아도 달려요. 아이템은 가속 위 버튼으로 씁니다.</li>
+    <li>오른쪽 <b>가속</b>을 누르고 있으면 달립니다. '자동 가속'을 켜면 누르지 않아도 달려요.</li>
     <li>각 화면 오른쪽 위 <b>미니 지도</b>에서 코스와 모든 차 위치(내 차는 크고 흰 테두리)를 볼 수 있어요.</li>
   </ol></section>
   <section><h2>경기 규칙</h2><ul>
     <li>트랙 3바퀴를 먼저 도는 사람이 이깁니다.</li>
     <li>도로 밖 잔디로 나가면 느려집니다.</li>
     <li><b>파란 화살표 발판</b>을 밟으면 순간 가속, <b>노랑·검정 점프대</b>에서는 날아오릅니다.</li>
-    <li><b>무지개 ? 상자</b>를 지나가면 아이템을 얻습니다. 미사일(앞차를 쫓아가 맞힘), 기름 웅덩이(뒤에 떨어뜨림), 방어막(한 번 막아 줌), 부스터. 뒤처질수록 좋은 아이템이 나옵니다.</li>
     <li><b>드리프트:</b> 커브에서 브레이크(키보드 ↓·S)를 누른 채 핸들을 꺾으면 미끄러지며 불꽃이 튑니다. 불꽃이 파랑→주황이 된 뒤 브레이크를 떼면 부스터가 나갑니다.</li>
     <li>사람이 적으면 컴퓨터 차가 채워서 함께 달립니다.</li>
-    <li>코스는 쉬움(넓은 오벌), 보통(굽은 서킷), 어려움(좁은 헤어핀) 세 가지입니다.</li>
+    <li>코스는 쉬움 2개, 보통 3개, 어려움 2개에 <b>랜덤 코스</b>(누를 때마다 새 모양)까지 8가지입니다. 길 곳곳의 <b>부스터 발판</b>을 밟으면 빨라져요.</li>
     <li>길이 <b>오르막·내리막</b>으로 오르내립니다. 오르막에서는 느려지고 내리막에서는 빨라지며, 언덕 꼭대기를 빠르게 넘으면 차가 붕 뜹니다.</li>
-    <li><b>테마 맵</b>은 코스와 따로 고를 수 있어요. 숲과 들판은 완만한 언덕, 과자 나라는 통통 튀는 둔덕이 줄줄이, 얼음 동굴은 길고 미끄러운 비탈, 용암 화산은 가장 높고 가파른 고개입니다. <b>과자 나라</b>는 도로 밖 크림이 끈적해서 더 느려지고, <b>얼음 동굴</b>은 차가 미끄러져 미리 꺾어야 하며, <b>용암 화산</b>은 길가 용암 웅덩이에 빠지면 빙글 돌고 도로로 돌아옵니다.</li>
+    <li><b>테마 맵</b>은 코스와 따로 고를 수 있어요. 숲과 들판은 완만한 언덕, 과자 나라는 통통 튀는 둔덕이 줄줄이, 얼음 동굴은 길고 미끄러운 비탈, 용암 화산은 가장 높고 가파른 고개, 사막 협곡은 붉은 바위산 사이, 밤의 도시는 불 켜진 빌딩과 가로등 사이, 바닷가는 야자수와 바다 옆을 달립니다. <b>과자 나라</b>는 도로 밖 크림이 끈적해서 더 느려지고, <b>얼음 동굴</b>은 차가 미끄러져 미리 꺾어야 하며, <b>용암 화산</b>은 길가 용암 웅덩이에 빠지면 빙글 돌고 도로로 돌아옵니다.</li>
   </ul></section>
 </div>
 <script src="lib/peerjs.min.js"></script>
@@ -113,10 +113,19 @@ const grassT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f8f3a';g.fillRect(0,0,w,
 const ground=new T.Mesh(new T.PlaneGeometry(1400,1400),mat(0xffffff,{map:grassT,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // 코스 (닫힌 곡선) — 여러 단계
 const COURSES=[
- {n:'쉬움 · 넓은 오벌',W:22,bot:.8,grass:'#5a9c41',p:[[0,0],[150,-10],[250,60],[240,170],[130,220],[-20,210],[-110,140],[-100,40]]},
- {n:'보통 · 굽은 서킷',W:16,bot:.9,grass:'#4f8f3a',p:[[0,0],[140,-20],[230,40],[250,150],[170,220],[60,180],[10,250],[-110,240],[-190,150],[-150,40],[-210,-60],[-120,-130],[-10,-90]]},
- {n:'어려움 · 헤어핀',W:11,bot:1,grass:'#7a8a4a',p:[[0,0],[110,0],[150,35],[115,75],[10,80],[-30,120],[10,160],[150,160],[205,210],[150,265],[30,262],[-20,300],[-140,295],[-200,225],[-150,170],[-215,105],[-200,20],[-110,-40]]}];
-let course=1,curve,pts,NS=900,LEN,W=16;const trackG=new T.Group();scene.add(trackG);
+ {n:'쉬움 · 넓은 오벌',lvl:0,W:22,bot:.8,grass:'#5a9c41',p:[[0,0],[150,-10],[250,60],[240,170],[130,220],[-20,210],[-110,140],[-100,40]]},
+ {n:'쉬움 · 강 굽이',lvl:0,W:20,bot:.82,grass:'#5fa046',p:[[0,0],[160,-30],[280,30],[300,150],[220,230],[90,200],[0,260],[-130,240],[-200,140],[-150,40]]},
+ {n:'보통 · 굽은 서킷',lvl:1,W:16,bot:.9,grass:'#4f8f3a',p:[[0,0],[140,-20],[230,40],[250,150],[170,220],[60,180],[10,250],[-110,240],[-190,150],[-150,40],[-210,-60],[-120,-130],[-10,-90]]},
+ {n:'보통 · 뱀 S자',lvl:1,W:15,bot:.9,grass:'#4f8f3a',p:[[0,0],[120,-40],[200,10],[160,80],[220,140],[170,210],[60,190],[-20,240],[-120,200],[-80,130],[-170,80],[-130,0],[-60,-50]]},
+ {n:'보통 · 롤러코스터',lvl:1,W:16,bot:.88,hill:1.9,grass:'#558f3c',p:[[0,0],[200,-20],[300,60],[280,170],[150,200],[0,180],[-150,200],[-260,140],[-250,30],[-130,-20]]},
+ {n:'어려움 · 헤어핀',lvl:2,W:11,bot:1,grass:'#7a8a4a',p:[[0,0],[110,0],[150,35],[115,75],[10,80],[-30,120],[10,160],[150,160],[205,210],[150,265],[30,262],[-20,300],[-140,295],[-200,225],[-150,170],[-215,105],[-200,20],[-110,-40]]},
+ {n:'어려움 · 지그재그 산길',lvl:2,W:11,bot:1,hill:1.3,grass:'#6f8448',p:[[0,0],[100,-30],[170,20],[120,70],[200,120],[140,170],[220,230],[120,280],[0,250],[-60,290],[-170,250],[-140,170],[-230,110],[-160,50],[-220,-20],[-120,-60]]},
+ {n:'랜덤 · 누를 때마다 새 코스',lvl:1,W:15,bot:.9,grass:'#55923e',rand:true,p:null}];
+// 랜덤 코스: 가운데를 빙 도는 모양이라 길이 서로 겹치지 않음
+function randCourse(){const C=COURSES.find(c=>c.rand),n=9+((Math.random()*6)|0);let r=[];for(let i=0;i<n;i++)r.push(95+Math.random()*230);r=r.map((v,i)=>(v*3+r[(i+1)%n]+r[(i-1+n)%n])/5);
+  const P=[];for(let i=0;i<n;i++){const a=(i+(Math.random()-.5)*.5)/n*Math.PI*2;P.push([Math.cos(a)*r[i],Math.sin(a)*r[i]])}
+  C.hill=.6+Math.random()*1.3;C.W=13+Math.round(Math.random()*6);return P}
+let course=2,curve,pts,NS=900,LEN,W=16;const trackG=new T.Group();scene.add(trackG);
 const tang=i=>pts[(i+1)%NS].clone().sub(pts[(i-1+NS)%NS]).normalize();
 function ribbon(off0,off1,y,matl,uvLen){const P=[],U=[],I=[];for(let i=0;i<=NS;i++){const p=pts[i%NS],t=tang(i%NS),n=V(-t.z,0,t.x);const a=p.clone().addScaledVector(n,off0),b=p.clone().addScaledVector(n,off1);const hy=y+H[i%NS];P.push(a.x,hy,a.z,b.x,hy,b.z);const u=i/NS*LEN/uvLen;U.push(0,u,1,u);if(i<NS){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();const m=new T.Mesh(g,matl);m.receiveShadow=true;trackG.add(m);return m}
@@ -136,7 +145,7 @@ function curbTex(a,b){const t=canvasTex(8,64,(g,w,h)=>{g.fillStyle=a;g.fillRect(
 function cracks(col,lw,n){return(g,w,h)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';for(let k=0;k<n;k++){let x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=rnd(-22,22);y+=rnd(-22,22);g.lineTo(x,y)}g.stroke()}}}
 // 트랙에서 일정 거리 떨어진 빈자리 찾기
 function freeSpots(n,minD,maxD,area=900){const out=[];for(let tries=0;tries<n*30&&out.length<n;tries++){const x=(Math.random()-.5)*area,z=(Math.random()-.5)*area;let near=1e9;for(let i=0;i<NS;i+=6){const d=Math.hypot(pts[i].x-x,pts[i].z-z);if(d<near)near=d}if(near<minD||near>maxD)continue;out.push([x,z])}return out}
-function inst(geo,material,list,fn,shadow=true){if(!list.length)return;const im=new T.InstancedMesh(geo,material,list.length),M=new T.Matrix4(),q=new T.Quaternion(),col=new T.Color();list.forEach((p,i)=>{const r=fn(p,i);if(!r.abs)r.pos.y+=gH(r.pos.x,r.pos.z);q.setFromEuler(new T.Euler(r.rx||0,r.ry||0,r.rz||0));M.compose(r.pos,q,r.scl||V(1,1,1));im.setMatrixAt(i,M);if(r.col!=null)im.setColorAt(i,col.set(r.col))});im.castShadow=shadow;im.receiveShadow=true;trackG.add(im);return im}
+function inst(geo,material,list,fn,shadow=true){if(!list.length)return;const im=new T.InstancedMesh(geo,material,list.length),M=new T.Matrix4(),q=new T.Quaternion(),col=new T.Color();list.forEach((p,i)=>{const r=fn(p,i);if(!r.abs)r.pos.y+=gH(r.pos.x,r.pos.z);q.setFromEuler(new T.Euler(r.rx||0,r.ry||0,r.rz||0,r.order||'XYZ'));M.compose(r.pos,q,r.scl||V(1,1,1));im.setMatrixAt(i,M);if(r.col!=null)im.setColorAt(i,col.set(r.col))});im.castShadow=shadow;im.receiveShadow=true;trackG.add(im);return im}
 let HAZ=[];
 const THEMES=[
  {id:'field',n:'숲과 들판',sky:[[0,'#3d7fd0'],[.45,'#9cc8ef'],[.5,'#dfeaf2'],[1,'#cfe0ea']],fog:[0xbfd8ee,140,520],hemi:[0xdfefff,0x4a6b35,1.1],sun:[0xfff2d8,2.4],grip:99,gripOff:99,offTop:22,bot:1,hill:1,baseAmp:4,humps:[[[.5,2.4,10]],[[.3,2.6,11],[.62,2.6,11]],[[.35,2.2,9],[.72,2.4,10]]],
@@ -152,7 +161,13 @@ const THEMES=[
  {id:'lava',n:'용암 화산',sky:[[0,'#1a0505'],[.45,'#5a1408'],[.5,'#c2410c'],[1,'#2a0a05']],fog:[0x3a140b,110,430],hemi:[0xffb38a,0x2a0d05,1.0],sun:[0xffa060,2.0],grip:99,gripOff:99,offTop:20,bot:.95,hill:1.8,baseAmp:7,humps:[[[.3,2.2,10],[.75,2.2,10]],[[.25,2.4,10],[.7,2.4,11]],[[.3,2.2,9],[.66,2.2,9]]],
   make:()=>({ground:speckTex('#2a2523',['#3a3330','#1d1a19','#4a3f3a'],6000,[3,3],cracks('#ff6a00',2.5,10)),
    road:roadTex('#4a4442',['#57504d','#3b3634','#625a56'],'#ffb703','#ff5a1f'),
-   curb:curbTex('#151515','#ff7a00'),rough:.85})}];
+   curb:curbTex('#151515','#ff7a00'),rough:.85})},
+ {id:'desert',n:'사막 협곡',sky:[[0,'#3f8fd8'],[.45,'#f3c98b'],[.5,'#f7dcae'],[1,'#e8c08a']],fog:[0xf0d2a0,160,560],hemi:[0xfff1d6,0xb8743e,1.1],sun:[0xffe2b0,2.6],grip:99,gripOff:99,offTop:17,bot:1,hill:1.3,baseAmp:6,humps:[[[.4,2.2,11]],[[.35,2.4,11],[.7,2.2,10]],[[.4,2.2,9],[.75,2.2,9]]],
+  make:()=>({ground:speckTex('#d9a566',['#c8924f','#e6b97c','#b9823f'],6000,[2,2],cracks('rgba(150,90,40,.35)',1.2,14)),road:roadTex('#56483d',['#62534a','#4a3e35','#6b5c50'],'#f5e6c8','#ffffff'),curb:curbTex('#c0392b','#f5e6c8'),rough:.9})},
+ {id:'night',n:'밤의 도시',sky:[[0,'#04050f'],[.45,'#1a1440'],[.5,'#3b2a6b'],[1,'#0a0a1a']],fog:[0x161433,110,470],hemi:[0x8c95ff,0x14142a,.9],sun:[0xaab8ff,.7],grip:99,gripOff:99,offTop:20,bot:1,hill:.8,baseAmp:1.5,humps:[[[.5,2,10]],[[.3,2.2,10],[.65,2.2,10]],[[.4,2,9]]],
+  make:()=>({ground:speckTex('#2a2e38',['#323743','#23262e','#3a3f4c'],5000,[2,2]),road:roadTex('#24262c',['#2c2e35','#1d1f24','#33363e'],'#ffd400','#ffffff'),curb:curbTex('#ff2d75','#151515'),rough:.5,metal:.2})},
+ {id:'beach',n:'바닷가',sky:[[0,'#2f8ee0'],[.45,'#8fd3ff'],[.5,'#eaf8ff'],[1,'#bfe9f5']],fog:[0xd2f0fb,170,580],hemi:[0xffffff,0xd9c08a,1.15],sun:[0xfff4dc,2.5],grip:99,gripOff:99,offTop:18,bot:1,hill:.7,baseAmp:4,baseOff:-3.5,posH:true,humps:[[[.5,2,10]],[[.35,2.2,10],[.7,2,10]],[[.4,2,9],[.72,2,9]]],
+  make:()=>({ground:speckTex('#ead5a0',['#dcc48c','#f4e4b8','#cfb57a','#ffffff'],7000,[2,2]),road:roadTex('#4b4f57',['#555a63','#41454c','#5e636c'],'#ffffff','#ffffff'),curb:curbTex('#1e90ff','#ffffff'),rough:.9})}];
 let TH=THEMES[0];
 // 테마별 꾸미기 (모두 기본 도형으로 직접 만든 것)
 function decoField(k){const trunk=new T.CylinderGeometry(.4,.6,3,6),leaf=k===2?new T.DodecahedronGeometry(3.4,0):new T.ConeGeometry(3.2,8,7);const nT=k===0?160:k===1?420:300,im1=new T.InstancedMesh(trunk,mat(0x6b4a2b),nT),im2=new T.InstancedMesh(leaf,mat(k===2?0x8a8d91:0x2f6b2c,{flatShading:k===2}),nT);const M=new T.Matrix4();let c=0;
@@ -195,7 +210,34 @@ function decoLava(k){const D=W+10;
   for(let i=60;i<NS-40;i+=k===2?70:95){const t=tang(i),n=V(-t.z,0,t.x),sd=(i/5)%2?1:-1,r=rnd(3.5,5),p=pts[i].clone().addScaledVector(n,sd*(W/2+3+r));let ok=true;for(let j=0;j<NS;j+=4){if(Math.hypot(pts[j].x-p.x,pts[j].z-p.z)<W/2+2+r){ok=false;break}}if(!ok)continue;pools.push([p.x,p.z,r]);HAZ.push({x:p.x,z:p.z,r})}
   inst(new T.CircleGeometry(1,28),lavaM,pools,([x,z,r])=>({pos:V(x,.3,z),rx:-Math.PI/2,scl:V(r,r,1)}),false);
   inst(new T.TorusGeometry(1,.12,6,28),mat(0x1a1210),pools,([x,z,r])=>({pos:V(x,.32,z),rx:-Math.PI/2,scl:V(r,r,1.5)}),false)}
-const DECO={field:decoField,candy:decoCandy,ice:decoIce,lava:decoLava};
+
+function decoDesert(k){const D=W+8;
+  const band=canvasTex(64,128,(g,w,h)=>{const c=['#b5562e','#c96a3a','#d98c55','#a84a28','#e0a26a'];for(let y=0;y<h;y+=8){g.fillStyle=c[(y/8)%5];g.fillRect(0,y,w,8)}});
+  inst(new T.CylinderGeometry(1,1.15,1,9),mat(0xffffff,{map:band,flatShading:true,roughness:1}),freeSpots(k===0?10:14,60,380),([x,z])=>{const s=rnd(25,55),hh=rnd(18,45);return{pos:V(x,hh/2-2,z),scl:V(s,hh,s*rnd(.6,1)),ry:Math.random()*6}},false);
+  const cac=freeSpots(k===0?60:100,D,150),cacM=mat(0x3f8f3a,{roughness:.8}),sz=cac.map(()=>rnd(.7,1.4)),ry=cac.map(()=>Math.random()*6);
+  inst(new T.CylinderGeometry(.45,.5,6,8),cacM,cac,([x,z],i)=>({pos:V(x,3*sz[i],z),scl:V(sz[i],sz[i],sz[i])}));
+  for(const sd of[-1,1])inst(new T.CylinderGeometry(.3,.3,2.4,7),cacM,cac,([x,z],i)=>{const s2=sz[i],a=ry[i];return{pos:V(x+Math.cos(a)*sd*1.1*s2,(3.4+sd*.4)*s2,z-Math.sin(a)*sd*1.1*s2),scl:V(s2,s2,s2)}});
+  inst(new T.DodecahedronGeometry(2,0),mat(0xb8693a,{flatShading:true}),freeSpots(k===0?70:110,D-2,160),([x,z])=>{const s2=rnd(.5,1.8);return{pos:V(x,s2,z),scl:V(s2,s2*rnd(.5,1),s2),ry:Math.random()*6}})}
+function decoNight(k){
+  const winT=canvasTex(64,128,(g,w,h)=>{g.fillStyle='#0c0f1c';g.fillRect(0,0,w,h);for(let y=6;y<h-4;y+=10)for(let x=5;x<w-4;x+=12){g.fillStyle=Math.random()<.55?pickOne(['#ffd77a','#9fd8ff','#ffe9b8','#ff9ad5']):'#1a2033';g.fillRect(x,y,7,6)}},[2,4]);
+  const bM=new T.MeshStandardMaterial({color:0xffffff,map:winT,emissive:0xffffff,emissiveMap:winT,emissiveIntensity:.9,roughness:.8});
+  inst(new T.BoxGeometry(1,1,1),bM,freeSpots(k===0?120:170,W+18,320),([x,z])=>{const h=rnd(14,70);return{pos:V(x,h/2-1,z),scl:V(rnd(10,26),h,rnd(10,26)),ry:Math.random()*6,col:pickOne(['#ffffff','#cfd8ff','#ffd9f0'])}},false);
+  const lamps=[];for(let i=0;i<NS;i+=k===2?22:30){const t=tang(i),n=V(-t.z,0,t.x);for(const sd of[-1,1]){const p2=pts[i].clone().addScaledVector(n,sd*(W/2+2.5));lamps.push([p2.x,p2.z])}}
+  inst(new T.CylinderGeometry(.15,.2,7,6),mat(0x30343d),lamps,([x,z])=>({pos:V(x,3.5,z)}));
+  inst(new T.SphereGeometry(.55,10,8),new T.MeshBasicMaterial({color:0xfff1b0}),lamps,([x,z])=>({pos:V(x,7.2,z)}),false);
+  inst(new T.CircleGeometry(4,20),new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.16,depthWrite:false}),lamps,([x,z])=>({pos:V(x,.18,z),rx:-Math.PI/2}),false)}
+function decoBeach(k){
+  const wy=-1.2;
+  const water=new T.Mesh(new T.PlaneGeometry(1300,1300),new T.MeshStandardMaterial({color:0x1fa2d6,roughness:.15,metalness:.1,transparent:true,opacity:.88}));water.rotation.x=-Math.PI/2;water.position.y=wy;trackG.add(water);
+  const palms=freeSpots(k===0?60:90,W+6,140).filter(([x,z])=>gH(x,z)>wy+.6),ps=palms.map(()=>rnd(.8,1.3)),pl=palms.map(()=>rnd(-.25,.25));
+  inst(new T.CylinderGeometry(.3,.45,9,7),mat(0x8a6a45,{roughness:.9}),palms,([x,z],i)=>({pos:V(x+pl[i]*2.2*ps[i],4.5*ps[i],z),rz:-pl[i],scl:V(ps[i],ps[i],ps[i])}));
+  const leaves=[];palms.forEach(([x,z],i)=>{for(let j=0;j<6;j++)leaves.push([x+pl[i]*4.4*ps[i],z,i,j])});
+  inst(new T.BoxGeometry(.9,.12,4.2),mat(0x2f9e44,{roughness:.7}),leaves,([x,z,i,j])=>{const a=j/6*Math.PI*2,s2=ps[i];return{pos:V(x+Math.sin(a)*1.8*s2,8.6*s2,z+Math.cos(a)*1.8*s2),ry:a,rx:.45,order:'YXZ',scl:V(s2,s2,s2)}});
+  const umbT=canvasTex(64,16,(g,w,h)=>{for(let x=0;x<w;x+=8){g.fillStyle=(x/8)%2?'#ffffff':'#bdbdbd';g.fillRect(x,0,8,h)}});
+  const um=freeSpots(k===0?25:35,W+5,60).filter(([x,z])=>gH(x,z)>wy+.6);
+  inst(new T.CylinderGeometry(.08,.08,3.2,6),mat(0xeeeeee),um,([x,z])=>({pos:V(x,1.6,z)}));
+  inst(new T.ConeGeometry(2,.9,12),mat(0xffffff,{map:umbT}),um,([x,z])=>({pos:V(x,3.3,z),ry:Math.random()*6,col:pickOne(['#ff5a5f','#ffd400','#38b6ff','#7ee081'])}))}
+const DECO={field:decoField,candy:decoCandy,ice:decoIce,lava:decoLava,desert:decoDesert,night:decoNight,beach:decoBeach};
 function applyTheme(i){TH=THEMES[i];if(!TH.tex)TH.tex=TH.make();const X=TH.tex;
   sky.material.map=TH.skyT||(TH.skyT=skyTex(TH.sky));sky.material.needsUpdate=true;
   scene.fog.color.set(TH.fog[0]);scene.fog.near=TH.fog[1];scene.fog.far=TH.fog[2];
@@ -205,16 +247,16 @@ function applyTheme(i){TH=THEMES[i];if(!TH.tex)TH.tex=TH.make();const X=TH.tex;
 // ===== 높낮이(언덕·고개·둔덕) =====
 let H=new Float32Array(900),HS=new Float32Array(900);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-function baseH(x,z){return TH.baseAmp*(Math.sin(x*.013+1)*Math.cos(z*.011)+.5*Math.sin(z*.029+x*.007))}
-function makeHeights(k){const A=[7,15,17][k]*TH.hill;H=new Float32Array(NS);HS=new Float32Array(NS);const hum=TH.humps[k];
- for(let i=0;i<NS;i++){const u=i/NS,du=Math.min(u,1-u);let h=A*(.6*Math.sin(2*Math.PI*2*u+.7)+.4*Math.sin(2*Math.PI*3*u+2.1));h*=smooth(.03,.12,du);
+function baseH(x,z){return TH.baseAmp*(Math.sin(x*.013+1)*Math.cos(z*.011)+.5*Math.sin(z*.029+x*.007))+(TH.baseOff||0)}
+function makeHeights(k){const A=[7,15,17][k]*TH.hill*(COURSES[course].hill||1);H=new Float32Array(NS);HS=new Float32Array(NS);const hum=TH.humps[k];
+ for(let i=0;i<NS;i++){const u=i/NS,du=Math.min(u,1-u);let h=A*(.6*Math.sin(2*Math.PI*2*u+.7)+.4*Math.sin(2*Math.PI*3*u+2.1));if(TH.posH)h=(h+Math.sqrt(h*h+4))/2;h*=smooth(.03,.12,du);
   for(const [uc,hh,wm] of hum){let ds=Math.abs(u-uc);ds=Math.min(ds,1-ds)*LEN;h+=hh*Math.exp(-((ds/wm)**2))}H[i]=h}
  const ds=LEN/NS;for(let i=0;i<NS;i++)HS[i]=(H[(i+1)%NS]-H[(i-1+NS)%NS])/(2*ds)}
 function terrH(i,d,x,z){const f=smooth(W/2+30,W/2+3,d);return H[i]*f+baseH(x,z)*(1-f)}
 function nearCoarse(x,z){let b=0,bd=1e18;for(let i=0;i<NS;i+=3){const dd=(pts[i].x-x)**2+(pts[i].z-z)**2;if(dd<bd){bd=dd;b=i}}return{i:b,d:Math.sqrt(bd)}}
 function gH(x,z){const n=nearCoarse(x,z);return terrH(n.i,n.d,x,z)}
 function buildGround(){const geo=new T.PlaneGeometry(1300,1300,240,240);geo.rotateX(-Math.PI/2);const P=geo.attributes.position;for(let v=0;v<P.count;v++){const x=P.getX(v),z=P.getZ(v),n=nearCoarse(x,z);P.setY(v,terrH(n.i,n.d,x,z)-.45*smooth(W/2+12,W/2,n.d))}geo.computeVertexNormals();ground.geometry.dispose();ground.geometry=geo;ground.rotation.x=0}
-function buildTrack(k){course=k;const C=COURSES[k];W=C.W;mmImg=null;
+function buildTrack(ci){course=ci;const C=COURSES[ci];if(C.rand&&!C.p)C.p=randCourse();W=C.W;mmImg=null;const k=C.lvl;
   trackG.traverse(o=>{if(o.geometry)o.geometry.dispose()});trackG.clear();
   curve=new T.CatmullRomCurve3(C.p.map(([x,z])=>V(x,0,z)),true,'centripetal');pts=curve.getSpacedPoints(NS);LEN=curve.getLength();makeHeights(k);buildGround();
   ground.material.color.set(TH.id==='field'?C.grass:0xffffff);HAZ=[];
@@ -230,23 +272,29 @@ const boxGeo=new T.BoxGeometry(1.6,1.6,1.6),boxMat=new T.MeshStandardMaterial({m
 const padT=canvasTex(64,128,(g,w,h)=>{g.fillStyle='#0b3b6e';g.fillRect(0,0,w,h);g.fillStyle='#38e1ff';for(let k=0;k<3;k++){const y=110-k*38;g.beginPath();g.moveTo(8,y);g.lineTo(32,y-26);g.lineTo(56,y);g.lineTo(56,y-12);g.lineTo(32,y-38);g.lineTo(8,y-12);g.closePath();g.fill()}});
 function curvAt(i){const a=tang((i-12+NS)%NS),b=tang((i+12)%NS);return a.angleTo(b)}
 function placeFeatures(){PADS=[];RAMPS=[];const used=[];const pick=(nf,minGap)=>{const cand=[];for(let i=40;i<NS-40;i+=5)cand.push([curvAt(i),i]);cand.sort((a,b)=>a[0]-b[0]);const out=[];for(const [,i] of cand){if(used.some(u=>Math.min(Math.abs(u-i),NS-Math.abs(u-i))<minGap))continue;out.push(i);used.push(i);if(out.length>=nf)break}return out};
-  const ramps=pick(course===0?1:2,140),boxes=pick(course===2?3:2,80),pads=pick(4,60);
+  const lv=COURSES[course].lvl,ramps=pick(lv===0?1:2,140),boxes=[],padIdx=pick(Math.round(LEN/105),34);
+  // 부스터 발판: 직선 구간마다, 세 번에 한 번은 양쪽 차선 모두
+  const pads=[];padIdx.forEach((i,k)=>{if(k%3===2){pads.push([i,-1],[i,1])}else pads.push([i,k%2?1:-1])});
   BOXES=[];boxes.forEach(i=>{const t=tang(i),n=V(-t.z,0,t.x);for(let k=0;k<4;k++){const lat=(k-1.5)*W*.22,p=pts[i].clone().addScaledVector(n,lat);const m=new T.Mesh(boxGeo,boxMat);m.position.set(p.x,H[i]+1.3,p.z);m.castShadow=true;trackG.add(m);BOXES.push({i,lat,mesh:m,off:0,gy:H[i]})}});
-  pads.forEach((i,k)=>{const lat=(k%2?1:-1)*W*.22,t=tang(i),n=V(-t.z,0,t.x),p=pts[i].clone().addScaledVector(n,lat);const m=new T.Mesh(new T.PlaneGeometry(W*.38,7),new T.MeshBasicMaterial({map:padT,transparent:true}));m.rotation.set(-Math.PI/2-Math.atan(HS[i]),Math.atan2(t.x,t.z),0,'YXZ');m.position.set(p.x,H[i]+.12,p.z);trackG.add(m);PADS.push({i,lat,mesh:m})});
+  pads.forEach(([i,sd])=>{const lat=sd*W*.22,t=tang(i),n=V(-t.z,0,t.x),p=pts[i].clone().addScaledVector(n,lat);const m=new T.Mesh(new T.PlaneGeometry(W*.38,7),new T.MeshBasicMaterial({map:padT,transparent:true}));m.rotation.set(-Math.PI/2-Math.atan(HS[i]),Math.atan2(t.x,t.z),0,'YXZ');m.position.set(p.x,H[i]+.12,p.z);trackG.add(m);PADS.push({i,lat,mesh:m})});
   ramps.forEach(i=>{const t=tang(i),geo=new T.BufferGeometry(),hw=W/2+1.4,L=7,H=1.6;const v=[-hw,0,0, hw,0,0, -hw,H,L, hw,H,L, -hw,0,L, hw,0,L];geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5,0,4,2,1,3,5]);geo.computeVertexNormals();
     const m=new T.Mesh(geo,mat(0xffffff,{map:canvasTex(64,64,(g,w,h)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%2?'#ffcc00':'#222';g.fillRect(x*8,y*8,8,8)}}),side:T.DoubleSide}));m.position.copy(pts[i]).setY(H[i]);m.rotation.set(-Math.atan(HS[i]),Math.atan2(t.x,t.z),0,'YXZ');m.castShadow=m.receiveShadow=true;trackG.add(m);RAMPS.push({i,L})})}
-const QS=new URLSearchParams(location.search);applyTheme(Math.max(0,Math.min(3,+QS.get('t')||0)));buildTrack(1);placeFeatures();
+const QS=new URLSearchParams(location.search);applyTheme(Math.max(0,Math.min(THEMES.length-1,+QS.get('t')||0)));buildTrack(2);placeFeatures();
 // 자동차 모형
-function makeCar(col){const g=new T.Group(),body=mat(col,{metalness:.5,roughness:.35}),dark=mat(0x15181d,{roughness:.6}),glass=mat(0x1b2a3a,{metalness:.6,roughness:.15});
-  const b=new T.Mesh(new T.BoxGeometry(2.1,.6,4.4),body);b.position.y=.65;b.castShadow=true;g.add(b);
-  const nose=new T.Mesh(new T.BoxGeometry(2.0,.35,1.2),body);nose.position.set(0,.55,2.5);nose.castShadow=true;g.add(nose);
-  const cab=new T.Mesh(new T.BoxGeometry(1.7,.55,2.0),glass);cab.position.set(0,1.2,-.2);cab.castShadow=true;g.add(cab);
-  const roof=new T.Mesh(new T.BoxGeometry(1.6,.08,1.6),body);roof.position.set(0,1.5,-.3);g.add(roof);
-  const wing=new T.Mesh(new T.BoxGeometry(2.1,.1,.5),dark);wing.position.set(0,1.25,-2.1);g.add(wing);for(const s of[-.8,.8]){const st=new T.Mesh(new T.BoxGeometry(.1,.35,.1),dark);st.position.set(s,1.05,-2.1);g.add(st)}
-  const wheels=[];for(const [x,z] of[[-1.05,1.4],[1.05,1.4],[-1.05,-1.5],[1.05,-1.5]]){const w=new T.Group();const tire=new T.Mesh(new T.CylinderGeometry(.42,.42,.36,16),dark);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);const hub=new T.Mesh(new T.CylinderGeometry(.22,.22,.38,10),mat(0xbfc5cc,{metalness:.8,roughness:.3}));hub.rotation.z=Math.PI/2;w.add(hub);w.position.set(x,.42,z);g.add(w);wheels.push(w)}
-  for(const s of[-.6,.6]){const l=new T.Mesh(new T.BoxGeometry(.4,.15,.05),new T.MeshBasicMaterial({color:0xfff6cc}));l.position.set(s,.7,3.11);g.add(l);const r=new T.Mesh(new T.BoxGeometry(.5,.15,.05),new T.MeshBasicMaterial({color:0xff2222}));r.position.set(s,.75,-2.21);g.add(r)}
-  const fl=new T.Mesh(new T.ConeGeometry(.35,1.6,10),new T.MeshBasicMaterial({color:0xff8a00,transparent:true,opacity:.85}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.65,-3);fl.visible=false;g.add(fl);
-  const sp=[];for(const x of[-1.05,1.05]){const s2=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.9}));s2.position.set(x,.25,-1.7);s2.visible=false;g.add(s2);sp.push(s2)}
+function makeCar(col){const g=new T.Group(),body=mat(col,{metalness:.45,roughness:.3}),dark=mat(0x15181d,{roughness:.6}),carbon=mat(0x23262c,{roughness:.45,metalness:.3}),white=mat(0xf4f4f4,{roughness:.4});
+  const add=(geo,m,x,y,z,rx=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;g.add(o);return o};
+  // 직접 만든 포뮬러형 레이싱카: 낮은 몸통, 뾰족한 코, 앞뒤 날개, 드러난 바퀴
+  add(new T.BoxGeometry(.95,.42,3.6),body,0,.5,0);
+  add(new T.CylinderGeometry(.16,.42,1.9,10),body,0,.42,2.65,Math.PI/2);
+  add(new T.BoxGeometry(2.3,.07,.55),carbon,0,.2,3.45);for(const s2 of[-1.15,1.15])add(new T.BoxGeometry(.06,.3,.6),body,s2,.3,3.45);
+  for(const s2 of[-.78,.78])add(new T.BoxGeometry(.6,.42,1.7),body,s2,.45,-.15);
+  add(new T.BoxGeometry(.55,.5,1.5),body,0,.9,-.95);add(new T.BoxGeometry(.32,.3,.4),carbon,0,1.25,-.45);
+  add(new T.SphereGeometry(.27,14,10),white,0,1.0,.35);add(new T.BoxGeometry(.42,.1,.12),mat(0x1b2a3a,{metalness:.6,roughness:.15}),0,1.02,.6);
+  add(new T.BoxGeometry(2.0,.08,.6),carbon,0,1.35,-2.15);add(new T.BoxGeometry(2.0,.05,.3),body,0,1.5,-2.25);for(const s2 of[-1,1])add(new T.BoxGeometry(.06,.6,.75),carbon,s2,1.2,-2.15);add(new T.BoxGeometry(.1,.55,.1),carbon,0,1.05,-2.05);
+  const wheels=[];for(const [x,z,r,w2] of[[-1.05,1.75,.4,.42],[1.05,1.75,.4,.42],[-1.1,-1.55,.48,.58],[1.1,-1.55,.48,.58]]){const w=new T.Group();const tire=new T.Mesh(new T.CylinderGeometry(r,r,w2,18),dark);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);const hub=new T.Mesh(new T.CylinderGeometry(r*.5,r*.5,w2+.02,10),mat(0xbfc5cc,{metalness:.8,roughness:.3}));hub.rotation.z=Math.PI/2;w.add(hub);w.position.set(x,r,z);g.add(w);wheels.push(w)}
+  {const r2=new T.Mesh(new T.BoxGeometry(.3,.15,.05),new T.MeshBasicMaterial({color:0xff2222}));r2.position.set(0,.62,-1.82);g.add(r2)}
+  const fl=new T.Mesh(new T.ConeGeometry(.3,1.5,10),new T.MeshBasicMaterial({color:0xff8a00,transparent:true,opacity:.85}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.65,-2.6);fl.visible=false;g.add(fl);
+  const sp=[];for(const x of[-1.1,1.1]){const s2=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.9}));s2.position.set(x,.25,-1.55);s2.visible=false;g.add(s2);sp.push(s2)}
   g.rotation.order='YXZ';g.userData.wheels=wheels;g.userData.flame=fl;g.userData.sparks=sp;scene.add(g);return g}
 // 효과음
 let ac=null;function beep(f,d,v=.2,type='square'){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
@@ -275,7 +323,7 @@ function inputFor(c){const P=players[c.slot];let s=0,g=0,b=0;const k=KB,kb=kbSlo
   if(c.slot===kb[0]){s=(k.ArrowLeft?1:0)-(k.ArrowRight?1:0);g=k.ArrowUp?1:0;b=k.ArrowDown?1:0}else if(c.slot===kb[1]){s=(k.KeyA?1:0)-(k.KeyD?1:0);g=k.KeyW?1:0;b=k.KeyS?1:0}
   if(P.in&&performance.now()-P.in.t<1500){s=-P.in.s;g=Math.max(g,P.in.g);b=Math.max(b,P.in.b)}return{s,g,b}}
 // 물리
-const AUTO=new URLSearchParams(location.search).has('auto');
+const AUTO=new URLSearchParams(location.search).has('auto');if(AUTO)window.__dbg={buildTrack,get pts(){return pts},get W(){return W},COURSES,NS};
 function step(c,dt){let s,g,b;if(c.human&&!AUTO)({s,g,b}=inputFor(c));else{const ahead=(c.idx+14)%NS,ta=tang(ahead),tp=pts[ahead].clone().addScaledVector(V(-ta.z,0,ta.x),c.lane*W*.3),want=Math.atan2(tp.x-c.pos.x,tp.z-c.pos.z);let d=want-c.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;s=Math.max(-1,Math.min(1,d*2.2));const curv=Math.abs(d);g=c.v<(52*c.botK*TH.bot)*(1-Math.min(.45,curv*1.4))?1:0;b=0}
   if(!racing||c.done){g=0;b=c.done?.4:1}
   if(c.spinOutT>0){s=0;g=0;b=0}
@@ -397,7 +445,9 @@ function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   hud(now);drawMinimaps();render();requestAnimationFrame(loop)}
 function startRace(){clearItems();loop.ended=0;loop.lastLeft=null;setup();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();cars.filter(c=>c.human).forEach(c=>c.eng=engine())}catch(e){}racing=false;countdown=performance.now()+3000}
 $('start').onclick=()=>{$('cover').hidden=true;startRace()};$('restart').onclick=()=>{$('cover').hidden=true;startRace()};
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));racing=false;countdown=0;buildTrack(+b.dataset.c);placeFeatures();setup();$('cover').hidden=false});
+$('crsBox').innerHTML='<span class="lbl">코스</span>'+COURSES.map((c,i)=>`<button class="ghost" data-c="${i}" aria-pressed="${i===course}">${c.n}</button>`).join('');
+$('thBox').innerHTML='<span class="lbl">지도</span>'+THEMES.map((t,i)=>`<button class="ghost" data-t="${i}" aria-pressed="${t===TH}">${t.n}</button>`).join('');
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));racing=false;countdown=0;clearItems();{const C=COURSES[+b.dataset.c];if(C.rand)C.p=null}buildTrack(+b.dataset.c);placeFeatures();setup();$('cover').hidden=false});
 document.querySelectorAll('[data-t]').forEach(b=>{b.setAttribute('aria-pressed',THEMES[+b.dataset.t]===TH);b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));racing=false;countdown=0;clearItems();applyTheme(+b.dataset.t);buildTrack(course);placeFeatures();setup();$('cover').hidden=false}});
 $('bots').onclick=e=>{botsOn=!botsOn;e.currentTarget.textContent=botsOn?'컴퓨터 차 켜짐':'컴퓨터 차 꺼짐';e.currentTarget.setAttribute('aria-pressed',botsOn)};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await stage.requestFullscreen()}catch(e){}};
@@ -406,7 +456,7 @@ const conns=new Map(),idSlot=new Map();setInterval(()=>{for(const c of conns.key
 function linkInfo(){const n=conns.size;$('lkCnt').textContent=n?'연결된 폰 '+n+'대'+(n<4?' · 더 찍어도 돼요':''):'';if(n)$('lkMsg').textContent='폰을 가로로 잡고 기울이세요'}
 $('link').onclick=()=>{linkInfo.open=!linkInfo.open;linkInfo()};
 if(window.Peer){const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};const peer=new Peer('race-'+Math.random().toString(36).slice(2,8),ICE);
-  peer.on('open',pid=>{const u=new URL('wheel.html',location.href);u.searchParams.set('c',pid);u.searchParams.set('v','20261220g');try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}$('lkMsg').textContent='폰 카메라로 QR을 찍으세요'});
+  peer.on('open',pid=>{const u=new URL('wheel.html',location.href);u.searchParams.set('c',pid);u.searchParams.set('v','20261221a');try{const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}$('lkMsg').textContent='폰 카메라로 QR을 찍으세요'});
   peer.on('connection',c=>{setTimeout(()=>{const pc=c.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')$('lkMsg').textContent='폰 연결 실패: 폰과 노트북을 같은 와이파이에 연결해 주세요'})},0);c.on('open',()=>{const id=c.metadata&&c.metadata.id;
     // 같은 폰이 다시 들어오면 원래 자리(1P·2P…)를 돌려줌
     if(id&&idSlot.has(id))for(const [o,sl] of [...conns])if(sl===idSlot.get(id)&&o!==c){conns.delete(o);try{o.close()}catch(e){}}
